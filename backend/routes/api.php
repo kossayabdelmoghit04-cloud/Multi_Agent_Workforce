@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\RegisterController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', function () {
@@ -8,3 +13,23 @@ Route::get('/health', function () {
         'service' => 'multi-agent-workforce-api',
     ]);
 });
+
+Route::prefix('auth')->group(function () {
+    Route::post('/register', RegisterController::class);
+    Route::post('/login', LoginController::class)->middleware('throttle:login');
+    Route::post('/forgot-password', [PasswordResetController::class, 'forgot'])
+        ->middleware('throttle:password-reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+        ->middleware('throttle:password-reset');
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/logout', LogoutController::class);
+        Route::get('/me', fn (Request $request) => response()->json(
+            $request->user()->only(['id', 'name', 'email'])
+        ));
+    });
+});
+
+Route::get('/dashboard', fn () => response()->json([
+    'message' => 'Authenticated access granted',
+]))->middleware('auth:sanctum');
