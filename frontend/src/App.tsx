@@ -5,6 +5,9 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
+import { CreateOrganizationPage } from './pages/organizations/CreateOrganizationPage'
+import { OrganizationDetailsPage } from './pages/organizations/OrganizationDetailsPage'
+import { OrganizationsPage } from './pages/organizations/OrganizationsPage'
 
 function App() {
   return (
@@ -15,6 +18,9 @@ function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/organizations" element={<OrganizationsPage />} />
+        <Route path="/organizations/new" element={<CreateOrganizationPage />} />
+        <Route path="/organizations/:organizationId" element={<OrganizationDetailsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
