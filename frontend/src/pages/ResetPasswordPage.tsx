@@ -5,6 +5,7 @@ import { ApiError } from '../api/client'
 import { AuthLayout } from '../components/auth/AuthLayout'
 import { FormAlert } from '../components/auth/FormAlert'
 import { FormField } from '../components/auth/FormField'
+import { PasswordField } from '../components/auth/PasswordField'
 import { SubmitButton } from '../components/auth/SubmitButton'
 import type { FieldErrors } from '../types/auth'
 
@@ -32,12 +33,12 @@ export function ResetPasswordPage() {
       else setError('Something went wrong. Please try again.')
     } finally { setSubmitting(false) }
   }
-  return <AuthLayout eyebrow="Account recovery" title="Choose a new password" description="Your new password must meet the security requirements." footer={<Link className="font-semibold text-cyan-400 hover:text-cyan-300" to="/login">Back to sign in</Link>}>
-    <form className="space-y-5" onSubmit={submit} noValidate>
+  return <AuthLayout eyebrow="Account recovery" title="Choose a new password" description="Your new password must meet the security requirements." footer={<Link className="auth-link" to="/login">Back to sign in</Link>}>
+    <form className="auth-form" onSubmit={submit} noValidate>
       <FormAlert message={error} />
       <FormField id="email" label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email?.[0]} disabled={submitting} />
-      <FormField id="password" label="New password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password?.[0]} disabled={submitting} />
-      <FormField id="password-confirmation" label="Confirm new password" type="password" autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} error={errors.password_confirmation?.[0]} disabled={submitting} />
+      <PasswordField id="password" label="New password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password?.[0]} disabled={submitting} />
+      <PasswordField id="password-confirmation" label="Confirm new password" autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} error={errors.password_confirmation?.[0]} disabled={submitting} />
       <SubmitButton loading={submitting}>Reset password</SubmitButton>
     </form>
   </AuthLayout>
