@@ -10,18 +10,35 @@ class OrganizationPolicy
 {
     public function view(User $user, Organization $organization): Response
     {
-        return $this->owns($user, $organization);
+        return $this->belongsToOrganization($user, $organization)
+            ? Response::allow()
+            : Response::denyAsNotFound();
     }
 
     public function update(User $user, Organization $organization): Response
     {
-        return $this->owns($user, $organization);
+        return $this->manage($user, $organization);
     }
 
-    private function owns(User $user, Organization $organization): Response
+    public function manageMembers(User $user, Organization $organization): Response
+    {
+        return $this->manage($user, $organization);
+    }
+
+    private function manage(User $user, Organization $organization): Response
+    {
+        if ($user->id === $organization->owner_id) {
+            return Response::allow();
+        }
+
+        return $this->belongsToOrganization($user, $organization)
+            ? Response::deny('Only the organization owner can perform this action.')
+            : Response::denyAsNotFound();
+    }
+
+    private function belongsToOrganization(User $user, Organization $organization): bool
     {
         return $user->id === $organization->owner_id
-            ? Response::allow()
-            : Response::denyAsNotFound();
+            || $organization->members()->whereKey($user->id)->exists();
     }
 }

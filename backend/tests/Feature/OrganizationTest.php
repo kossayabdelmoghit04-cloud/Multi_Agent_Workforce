@@ -15,19 +15,23 @@ class OrganizationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->postJson('/api/organizations', ['name' => 'Atlas Digital'])
+        $response = $this->actingAs($user)->postJson('/api/organizations', ['name' => 'Atlas Digital'])
             ->assertCreated()
-            ->assertExactJson([
-                'id' => 1,
+            ->assertJson([
                 'name' => 'Atlas Digital',
                 'slug' => 'atlas-digital',
                 'owner_id' => $user->id,
             ]);
+        $organizationId = $response->json('id');
 
         $this->assertDatabaseHas('organizations', [
             'name' => 'Atlas Digital',
             'slug' => 'atlas-digital',
             'owner_id' => $user->id,
+        ]);
+        $this->assertDatabaseHas('organization_user', [
+            'organization_id' => $organizationId,
+            'user_id' => $user->id,
         ]);
     }
 
@@ -80,17 +84,21 @@ class OrganizationTest extends TestCase
         $this->assertDatabaseMissing('organizations', ['owner_id' => $other->id]);
     }
 
-    public function test_user_only_lists_owned_organizations(): void
+    public function test_user_lists_only_organizations_they_belong_to(): void
     {
         $user = User::factory()->create();
         $other = User::factory()->create();
         $owned = Organization::factory()->for($user, 'owner')->create();
-        Organization::factory()->for($other, 'owner')->create();
+        $joined = Organization::factory()->for($other, 'owner')->create();
+        $unrelated = Organization::factory()->create();
+        $joined->members()->attach($user);
 
         $this->actingAs($user)->getJson('/api/organizations')
             ->assertOk()
-            ->assertJsonCount(1)
-            ->assertJsonPath('0.id', $owned->id);
+            ->assertJsonCount(2)
+            ->assertJsonPath('0.id', $joined->id)
+            ->assertJsonPath('1.id', $owned->id)
+            ->assertJsonMissing(['id' => $unrelated->id]);
     }
 
     public function test_owner_can_view_an_organization(): void

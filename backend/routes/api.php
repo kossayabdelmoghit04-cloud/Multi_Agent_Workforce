@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\OrganizationMemberController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -40,4 +41,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/organizations', [OrganizationController::class, 'store']);
     Route::get('/organizations/{organization}', [OrganizationController::class, 'show']);
     Route::patch('/organizations/{organization}', [OrganizationController::class, 'update']);
+    Route::get('/organizations/{organization}/members', [OrganizationMemberController::class, 'index']);
+    Route::post('/organizations/{organization}/members', [OrganizationMemberController::class, 'store']);
+    Route::delete('/organizations/{organization}/members/{user}', [OrganizationMemberController::class, 'destroy']);
 });

@@ -10,3 +10,14 @@ export interface CreateOrganizationPayload {
 }
 
 export type UpdateOrganizationPayload = CreateOrganizationPayload
+
+export interface OrganizationMember {
+  id: number
+  name: string
+  email: string
+  is_owner: boolean
+}
+
+export interface AddOrganizationMemberPayload {
+  user_id: number
+}

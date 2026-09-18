@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import { organizationsApi } from '../api/organizations'
+import { organizationMembersApi } from '../api/organizationMembers'
 import { AuthContext, type AuthContextValue } from '../auth/AuthContext'
 import { ProtectedRoute } from '../auth/ProtectedRoute'
 import { CreateOrganizationPage } from '../pages/organizations/CreateOrganizationPage'
@@ -13,15 +14,26 @@ import { OrganizationsPage } from '../pages/organizations/OrganizationsPage'
 vi.mock('../api/organizations', () => ({
   organizationsApi: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn() },
 }))
+vi.mock('../api/organizationMembers', () => ({
+  organizationMembersApi: { list: vi.fn(), add: vi.fn(), remove: vi.fn() },
+}))
 
 const organization = { id: 7, name: 'Atlas Digital', slug: 'atlas-digital', owner_id: 3 }
+const owner = { id: 3, name: 'Organization Owner', email: 'owner@example.com' }
+const ownerMember = { ...owner, is_owner: true }
+const member = { id: 8, name: 'Team Member', email: 'member@example.com', is_owner: false }
 const api = vi.mocked(organizationsApi)
+const membersApi = vi.mocked(organizationMembersApi)
+const ownerAuth: AuthContextValue = { user: owner, isAuthenticated: true, isLoading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(), refreshUser: vi.fn() }
 
-function renderAt(element: React.ReactNode, path: string) {
-  return render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/organizations" element={element} /><Route path="/organizations/new" element={element} /><Route path="/organizations/:organizationId" element={element} /><Route path="/login" element={<p>Login destination</p>} /></Routes></MemoryRouter>)
+function renderAt(element: React.ReactNode, path: string, auth: AuthContextValue = ownerAuth) {
+  return render(<AuthContext.Provider value={auth}><MemoryRouter initialEntries={[path]}><Routes><Route path="/organizations" element={element} /><Route path="/organizations/new" element={element} /><Route path="/organizations/:organizationId" element={element} /><Route path="/login" element={<p>Login destination</p>} /></Routes></MemoryRouter></AuthContext.Provider>)
 }
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  membersApi.list.mockResolvedValue([ownerMember])
+})
 
 describe('organizations list', () => {
   it('shows organizations loaded from the API', async () => {
@@ -70,7 +82,7 @@ describe('organization creation', () => {
 
   it('creates with only the trimmed name and redirects', async () => {
     api.create.mockResolvedValue(organization)
-    render(<MemoryRouter initialEntries={['/organizations/new']}><Routes><Route path="/organizations/new" element={<CreateOrganizationPage />} /><Route path="/organizations/:organizationId" element={<p>Created destination</p>} /></Routes></MemoryRouter>)
+    render(<AuthContext.Provider value={ownerAuth}><MemoryRouter initialEntries={['/organizations/new']}><Routes><Route path="/organizations/new" element={<CreateOrganizationPage />} /><Route path="/organizations/:organizationId" element={<p>Created destination</p>} /></Routes></MemoryRouter></AuthContext.Provider>)
     await userEvent.type(screen.getByLabelText('Organization name'), '  Atlas Digital  ')
     await userEvent.click(screen.getByRole('button', { name: 'Create organization' }))
     expect(await screen.findByText('Created destination')).toBeInTheDocument()
@@ -93,6 +105,7 @@ describe('organization details', () => {
     renderAt(<OrganizationDetailsPage />, '/organizations/7')
     expect(await screen.findByRole('heading', { name: organization.name })).toBeInTheDocument()
     expect(screen.getByText(organization.slug)).toBeInTheDocument()
+    expect(await screen.findByText(owner.email)).toBeInTheDocument()
   })
 
   it('renames with only name and keeps the server slug', async () => {
@@ -121,6 +134,91 @@ describe('organization details', () => {
     api.get.mockRejectedValue(new ApiError('Something went wrong.', 404))
     renderAt(<OrganizationDetailsPage />, '/organizations/7')
     expect(await screen.findByRole('heading', { name: 'Organization not found' })).toBeInTheDocument()
+  })
+
+  it('shows member-only access without owner actions', async () => {
+    api.get.mockResolvedValue(organization)
+    membersApi.list.mockResolvedValue([ownerMember, member])
+    const memberAuth = { ...ownerAuth, user: { id: member.id, name: member.name, email: member.email } }
+    renderAt(<OrganizationDetailsPage />, '/organizations/7', memberAuth)
+    expect(await screen.findByText(member.email)).toBeInTheDocument()
+    expect(screen.getByText('Only the owner can manage members.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add member' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Rename organization' })).not.toBeInTheDocument()
+  })
+})
+
+describe('organization members', () => {
+  it('shows the loading and empty states', async () => {
+    api.get.mockResolvedValue(organization)
+    let resolveMembers: (members: []) => void = () => undefined
+    membersApi.list.mockReturnValue(new Promise((resolve) => { resolveMembers = resolve }))
+    renderAt(<OrganizationDetailsPage />, '/organizations/7')
+    expect(await screen.findByText('Loading members…')).toBeInTheDocument()
+    resolveMembers([])
+    expect(await screen.findByText('No members found.')).toBeInTheDocument()
+  })
+
+  it('adds an existing user and shows success', async () => {
+    api.get.mockResolvedValue(organization)
+    membersApi.add.mockResolvedValue(member)
+    renderAt(<OrganizationDetailsPage />, '/organizations/7')
+    await userEvent.type(await screen.findByLabelText('Add an existing user'), String(member.id))
+    await userEvent.click(screen.getByRole('button', { name: 'Add member' }))
+    expect(membersApi.add).toHaveBeenCalledWith(organization.id, { user_id: member.id })
+    expect(await screen.findByText(`${member.name} was added to the organization.`)).toBeInTheDocument()
+    expect(screen.getByText(member.email)).toBeInTheDocument()
+  })
+
+  it('confirms and removes a member', async () => {
+    api.get.mockResolvedValue(organization)
+    membersApi.list.mockResolvedValue([ownerMember, member])
+    membersApi.remove.mockResolvedValue(null)
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderAt(<OrganizationDetailsPage />, '/organizations/7')
+    await userEvent.click(await screen.findByRole('button', { name: `Remove ${member.name}` }))
+    expect(window.confirm).toHaveBeenCalledWith(`Remove ${member.name} from this organization?`)
+    expect(membersApi.remove).toHaveBeenCalledWith(organization.id, member.id)
+    expect(await screen.findByText(`${member.name} was removed from the organization.`)).toBeInTheDocument()
+    expect(screen.queryByText(member.email)).not.toBeInTheDocument()
+  })
+
+  it('redirects to login when member loading returns 401', async () => {
+    api.get.mockResolvedValue(organization)
+    membersApi.list.mockRejectedValue(new ApiError('Expired', 401))
+    renderAt(<OrganizationDetailsPage />, '/organizations/7')
+    expect(await screen.findByText('Login destination')).toBeInTheDocument()
+  })
+
+  it('shows a scoped message and retry for a 404', async () => {
+    api.get.mockResolvedValue(organization)
+    membersApi.list.mockRejectedValue(new ApiError('Missing', 404))
+    renderAt(<OrganizationDetailsPage />, '/organizations/7')
+    expect(await screen.findByRole('alert')).toHaveTextContent('no longer available')
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+
+  it('handles 403 and 409 add errors', async () => {
+    api.get.mockResolvedValue(organization)
+    membersApi.add
+      .mockRejectedValueOnce(new ApiError('Forbidden', 403))
+      .mockRejectedValueOnce(new ApiError('Conflict', 409))
+    renderAt(<OrganizationDetailsPage />, '/organizations/7')
+    const input = await screen.findByLabelText('Add an existing user')
+    await userEvent.type(input, '8')
+    await userEvent.click(screen.getByRole('button', { name: 'Add member' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Only the organization owner')
+    await userEvent.click(screen.getByRole('button', { name: 'Add member' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('already a member')
+  })
+
+  it('shows the user_id validation error from a 422 response', async () => {
+    api.get.mockResolvedValue(organization)
+    membersApi.add.mockRejectedValue(new ApiError('Validation failed.', 422, { user_id: ['The selected user does not exist.'] }))
+    renderAt(<OrganizationDetailsPage />, '/organizations/7')
+    await userEvent.type(await screen.findByLabelText('Add an existing user'), '999')
+    await userEvent.click(screen.getByRole('button', { name: 'Add member' }))
+    expect(await screen.findByText('The selected user does not exist.')).toBeInTheDocument()
   })
 })
 
