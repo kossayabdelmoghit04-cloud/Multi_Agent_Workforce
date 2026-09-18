@@ -24,6 +24,8 @@ class AuthenticationTest extends TestCase
         }
 
         $this->withHeader('Origin', 'http://localhost:5173');
+        $this->withSession(['_token' => 'test-csrf-token']);
+        $this->withHeader('X-CSRF-TOKEN', 'test-csrf-token');
     }
 
     public function test_user_can_register_and_session_is_opened(): void
@@ -110,6 +112,7 @@ class AuthenticationTest extends TestCase
             'password' => 'Password123!',
         ])->assertOk();
 
+        $this->withHeader('X-CSRF-TOKEN', $this->app['session']->token());
         $this->postJson('/api/auth/logout')
             ->assertNoContent();
 
