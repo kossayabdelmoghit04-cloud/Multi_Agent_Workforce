@@ -14,6 +14,10 @@ backend/storage/framework/views/*
 frontend/node_modules
 frontend/dist
 
+# Local certificates and Compose overrides must only be passed as BuildKit secrets.
+**/*.cer
+compose.override.yaml
+
 *.log
 .idea
 .vscode
