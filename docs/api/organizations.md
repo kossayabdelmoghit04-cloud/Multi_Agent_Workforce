@@ -1,8 +1,8 @@
-# API Organizations — BE-001
+# API Organizations et membres
 
-Cette API permet à un utilisateur authentifié de créer, lister, consulter et renommer les organisations dont il est propriétaire. Toutes les routes utilisent l'authentification SPA Laravel Sanctum (`auth:sanctum`) et acceptent/retournent du JSON.
+Cette API permet à un utilisateur authentifié de créer, lister et consulter ses organisations. Le propriétaire peut les renommer et gérer leurs membres. Toutes les routes utilisent l’authentification SPA Laravel Sanctum (`auth:sanctum`) et acceptent/retournent du JSON.
 
-## Format d'une organisation
+## Format d’une organisation
 
 ```json
 {
@@ -13,69 +13,62 @@ Cette API permet à un utilisateur authentifié de créer, lister, consulter et 
 }
 ```
 
-Seuls ces quatre champs publics sont exposés. Le slug est généré par le serveur à la création et reste stable après un renommage.
+Le slug est généré par le serveur à la création et reste stable après un renommage. Le propriétaire est automatiquement membre de l’organisation.
 
-## Créer une organisation
+## Organisations
 
-`POST /api/organizations`
+- `POST /api/organizations` crée une organisation. Le corps contient un `name` obligatoire, chaîne de 150 caractères maximum. `slug` et `owner_id` envoyés par le client sont ignorés.
+- `GET /api/organizations` liste, de la plus récente à la plus ancienne, les organisations dont l’utilisateur est propriétaire ou membre.
+- `GET /api/organizations/{organization}` retourne une organisation accessible à l’utilisateur. Un utilisateur extérieur reçoit `404 Not Found`.
+- `PATCH /api/organizations/{organization}` renomme une organisation. Seul le propriétaire peut effectuer cette action et seul `name` est modifiable.
 
-Corps :
+## Membres
 
-```json
-{
-  "name": "Atlas Digital"
-}
-```
+### Lister
 
-`name` est obligatoire, doit être une chaîne et ne peut pas dépasser 150 caractères. `slug` et `owner_id` envoyés par le client sont ignorés. Le propriétaire est toujours l'utilisateur authentifié. Les noms identiques sont acceptés et reçoivent des slugs uniques.
+`GET /api/organizations/{organization}/members`
 
-Réponse `201 Created` : une organisation au format décrit ci-dessus.
-
-## Lister ses organisations
-
-`GET /api/organizations`
-
-Aucun paramètre. La réponse `200 OK` est un tableau JSON non paginé, trié de la création la plus récente à la plus ancienne. Il contient exclusivement les organisations possédées par l'utilisateur authentifié.
+Le propriétaire et les membres de l’organisation peuvent consulter la liste. Chaque membre expose uniquement les champs publics suivants :
 
 ```json
 [
   {
     "id": 1,
-    "name": "Atlas Digital",
-    "slug": "atlas-digital",
-    "owner_id": 1
+    "name": "Amina Example",
+    "email": "amina@example.com",
+    "is_owner": true
   }
 ]
 ```
 
-## Consulter une organisation
+### Ajouter un utilisateur existant
 
-`GET /api/organizations/{organization}`
-
-`organization` est l'identifiant numérique. Réponse `200 OK` avec l'organisation. Une ressource inexistante ou appartenant à un autre utilisateur retourne `404 Not Found` afin de ne pas révéler son existence.
-
-## Modifier une organisation
-
-`PATCH /api/organizations/{organization}`
-
-Corps :
+`POST /api/organizations/{organization}/members`
 
 ```json
 {
-  "name": "Atlas Digital Group"
+  "user_id": 2
 }
 ```
 
-Seul `name` est modifiable et suit les mêmes règles qu'à la création. `slug`, `owner_id` et tout autre champ envoyé sont ignorés. Réponse `200 OK` avec l'organisation mise à jour. Une ressource inexistante ou non possédée retourne `404 Not Found`.
+Seul le propriétaire peut ajouter un membre. `user_id` est obligatoire et doit identifier un utilisateur existant. La réponse est `201 Created`. Un utilisateur déjà membre produit `409 Conflict`.
+
+### Retirer un membre
+
+`DELETE /api/organizations/{organization}/members/{user}`
+
+Seul le propriétaire peut retirer un membre. La réponse réussie est `204 No Content`. Le propriétaire ne peut pas être retiré (`409 Conflict`). Un utilisateur qui n’est pas membre produit `404 Not Found`.
 
 ## Authentification et erreurs
 
 - `401 Unauthorized` : session Sanctum absente ou invalide.
-- `404 Not Found` : organisation inexistante ou inaccessible à cet utilisateur.
-- `422 Unprocessable Entity` : erreur de validation. Laravel retourne un objet `message` et un objet `errors`, par exemple `{"message":"The name field is required.","errors":{"name":["The name field is required."]}}`.
+- `403 Forbidden` : un membre tente une action réservée au propriétaire.
+- `404 Not Found` : ressource inexistante, membre absent ou organisation inaccessible à un utilisateur extérieur.
+- `409 Conflict` : adhésion dupliquée ou tentative de retrait du propriétaire.
+- `422 Unprocessable Content` : erreur de validation, avec le format Laravel `message` et `errors`.
 
-Pour une SPA, initialiser la protection CSRF via `/sanctum/csrf-cookie`, puis utiliser la session ouverte par les endpoints d'authentification existants. Ne pas envoyer ni stocker `owner_id` côté client.
+Pour une SPA, initialiser la protection CSRF via `/sanctum/csrf-cookie`, puis utiliser la session ouverte par les endpoints d’authentification existants. Aucune donnée de mot de passe ou de token n’est exposée par les Resources.
 
-## Limites de BE-001
+## Limites de cette étape
 
-BE-001 ne fournit ni suppression d'organisation, ni membres, ni invitations, ni gestion des rôles. Ces fonctionnalités ne doivent pas être supposées par FE-001.
+Cette étape n’ajoute ni rôles, ni permissions granulaires, ni invitations par e-mail, ni suppression d’organisation.

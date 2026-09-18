@@ -18,8 +18,8 @@ class OrganizationController extends Controller
     public function index(): AnonymousResourceCollection
     {
         $organizations = request()->user()
-            ->ownedOrganizations()
-            ->latest('id')
+            ->organizations()
+            ->orderByDesc('organizations.id')
             ->get();
 
         return OrganizationResource::collection($organizations);
