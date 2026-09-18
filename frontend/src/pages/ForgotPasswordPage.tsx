@@ -25,8 +25,8 @@ export function ForgotPasswordPage() {
       else setMessage(genericMessage)
     } finally { setSubmitting(false) }
   }
-  return <AuthLayout eyebrow="Account recovery" title="Reset your password" description="Enter your email and we’ll send recovery instructions if an account matches." footer={<Link className="font-semibold text-cyan-400 hover:text-cyan-300" to="/login">Back to sign in</Link>}>
-    <form className="space-y-5" onSubmit={submit} noValidate>
+  return <AuthLayout eyebrow="Account recovery" title="Reset your password" description="Enter your email and we’ll send recovery instructions if an account matches." footer={<Link className="auth-link" to="/login">Back to sign in</Link>}>
+    <form className="auth-form" onSubmit={submit} noValidate>
       <FormAlert message={message} success /><FormAlert message={error} />
       <FormField id="email" label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={submitting} />
       <SubmitButton loading={submitting}>Send reset link</SubmitButton>

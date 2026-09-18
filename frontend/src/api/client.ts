@@ -1,6 +1,23 @@
 import type { FieldErrors } from '../types/auth'
 
-const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
+const loopbackHosts = new Set(['localhost', '127.0.0.1'])
+
+export function resolveApiUrl(configuredUrl: string, browserHostname: string): string {
+  const url = new URL(configuredUrl)
+
+  // Keep the SPA and API on the same loopback host so Sanctum's host-scoped
+  // session and XSRF cookies work from both localhost and 127.0.0.1.
+  if (loopbackHosts.has(url.hostname) && loopbackHosts.has(browserHostname)) {
+    url.hostname = browserHostname
+  }
+
+  return url.toString().replace(/\/$/, '')
+}
+
+const API_URL = resolveApiUrl(
+  import.meta.env.VITE_API_URL ?? 'http://localhost:8000',
+  window.location.hostname,
+)
 
 export class ApiError extends Error {
   status: number
@@ -21,7 +38,7 @@ function xsrfToken(): string | undefined {
 
 function publicMessage(status: number): string {
   if (status === 401) return 'Your session has expired. Please sign in again.'
-  if (status === 419) return 'Your session has expired. Please try again.'
+  if (status === 419) return 'Your secure session could not be refreshed. Reload the page and try again.'
   if (status === 429) return 'Too many attempts. Please wait before trying again.'
   if (status >= 500) return 'The service is temporarily unavailable. Please try again later.'
   return 'Something went wrong. Please try again.'
@@ -38,7 +55,9 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   try {
     response = await fetch(`${API_URL}${path}`, { ...init, headers, credentials: 'include' })
   } catch {
-    throw new ApiError('Unable to reach the server. Check your connection.')
+    // Status 0 is reserved for transport failures: HTTP errors must never be
+    // presented as a connectivity issue.
+    throw new ApiError('Impossible de contacter le serveur')
   }
 
   const data = response.status === 204

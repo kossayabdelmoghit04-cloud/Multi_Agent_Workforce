@@ -1,12 +1,26 @@
-import type { InputHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, ReactNode } from 'react'
 
-export function FormField({ label, error, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }) {
+type FormFieldProps = InputHTMLAttributes<HTMLInputElement> & {
+  label: string
+  error?: string
+  hint?: string
+  trailingAction?: ReactNode
+}
+
+export function FormField({ label, error, hint, trailingAction, ...props }: FormFieldProps) {
   const errorId = error ? `${props.id}-error` : undefined
+  const hintId = hint && !error ? `${props.id}-hint` : undefined
+  const describedBy = [errorId, hintId, props['aria-describedby']].filter(Boolean).join(' ') || undefined
+
   return (
-    <div>
-      <label htmlFor={props.id} className="mb-2 block text-sm font-medium text-slate-200">{label}</label>
-      <input {...props} aria-invalid={Boolean(error)} aria-describedby={errorId} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-60" />
-      {error && <p id={errorId} className="mt-1.5 text-sm text-rose-400">{error}</p>}
+    <div className="form-field">
+      <label htmlFor={props.id}>{label}</label>
+      <div className={`form-field__control${error ? ' form-field__control--invalid' : ''}`}>
+        <input {...props} aria-invalid={Boolean(error)} aria-describedby={describedBy} />
+        {trailingAction && <span className="form-field__action">{trailingAction}</span>}
+      </div>
+      {hint && !error && <p id={hintId} className="form-field__hint">{hint}</p>}
+      {error && <p id={errorId} className="form-field__error"><span aria-hidden="true">!</span>{error}</p>}
     </div>
   )
 }
