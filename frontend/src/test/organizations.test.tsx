@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import { organizationsApi } from '../api/organizations'
 import { organizationMembersApi } from '../api/organizationMembers'
+import { organizationInvitationsApi } from '../api/organizationInvitations'
 import { AuthContext, type AuthContextValue } from '../auth/AuthContext'
 import { ProtectedRoute } from '../auth/ProtectedRoute'
 import { CreateOrganizationPage } from '../pages/organizations/CreateOrganizationPage'
@@ -18,6 +19,9 @@ vi.mock('../api/organizations', () => ({
 vi.mock('../api/organizationMembers', () => ({
   organizationMembersApi: { list: vi.fn(), add: vi.fn(), updateRole: vi.fn(), remove: vi.fn() },
 }))
+vi.mock('../api/organizationInvitations', () => ({
+  organizationInvitationsApi: { listForOrganization: vi.fn(), create: vi.fn(), cancel: vi.fn(), received: vi.fn(), get: vi.fn(), accept: vi.fn(), decline: vi.fn() },
+}))
 
 const readPermissions = ['organization.view', 'organization.members.view'] as const
 const managementPermissions = [
@@ -26,6 +30,9 @@ const managementPermissions = [
   'organization.members.add',
   'organization.members.remove',
   'organization.members.update_role',
+  'organization.invitations.view',
+  'organization.invitations.create',
+  'organization.invitations.cancel',
 ] as const
 
 function organizationFor(role: OrganizationRole): Organization {
@@ -47,6 +54,7 @@ const admin = { id: 9, name: 'Organization Admin', email: 'admin@example.com' }
 const adminMember = { ...admin, role: 'admin' as const, is_owner: false }
 const api = vi.mocked(organizationsApi)
 const membersApi = vi.mocked(organizationMembersApi)
+const invitationsApi = vi.mocked(organizationInvitationsApi)
 const ownerAuth: AuthContextValue = { user: owner, isAuthenticated: true, isLoading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(), refreshUser: vi.fn() }
 
 function renderAt(element: React.ReactNode, path: string, auth: AuthContextValue = ownerAuth) {
@@ -56,6 +64,7 @@ function renderAt(element: React.ReactNode, path: string, auth: AuthContextValue
 beforeEach(() => {
   vi.clearAllMocks()
   membersApi.list.mockResolvedValue([ownerMember])
+  invitationsApi.listForOrganization.mockResolvedValue([])
 })
 
 describe('organizations list', () => {
@@ -219,7 +228,7 @@ describe('organization members', () => {
     expect(screen.queryByRole('button', { name: `Remove ${owner.name}` })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: `Remove ${admin.name}` })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: `Remove ${otherAdmin.name}` })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: `Remove ${managerMember.name}` })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: `Remove ${managerMember.name}` })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: `Remove ${member.name}` })).toBeInTheDocument()
 
     const selector = screen.getByRole('combobox', { name: `Role for ${member.name}` })

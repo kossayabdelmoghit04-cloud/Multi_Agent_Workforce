@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { AuthLayout } from '../components/auth/AuthLayout'
@@ -14,6 +14,8 @@ const initial: RegisterInput = { name: '', email: '', password: '', password_con
 export function RegisterPage() {
   const { register, isAuthenticated, isLoading } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const returnState = location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null
   const [form, setForm] = useState(initial)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -30,14 +32,18 @@ export function RegisterPage() {
     if (form.password !== form.password_confirmation) local.password_confirmation = ['Passwords do not match.']
     if (Object.keys(local).length) { setErrors(local); return }
     setSubmitting(true)
-    try { await register(form); navigate('/dashboard', { replace: true }) }
+    try {
+      await register(form)
+      const from = returnState?.from
+      navigate(from?.pathname ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}` : '/dashboard', { replace: true })
+    }
     catch (caught) {
       if (caught instanceof ApiError) { setError(caught.message); setErrors(caught.errors) }
       else setError('Something went wrong. Please try again.')
     } finally { setSubmitting(false) }
   }
 
-  return <AuthLayout eyebrow="Secure workspace" title="Create your account" description="Start building your AI workforce securely." footer={<>Already have an account? <Link className="auth-link" to="/login">Sign in</Link></>}>
+  return <AuthLayout eyebrow="Secure workspace" title="Create your account" description="Start building your AI workforce securely." footer={<>Already have an account? <Link className="auth-link" to="/login" state={returnState}>Sign in</Link></>}>
     <form className="auth-form" onSubmit={submit} noValidate>
       <FormAlert message={error} />
       <FormField id="name" label="Name" autoComplete="name" value={form.name} onChange={(e) => update('name', e.target.value)} error={errors.name?.[0]} disabled={submitting} />

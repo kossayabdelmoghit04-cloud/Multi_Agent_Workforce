@@ -13,6 +13,9 @@ export const organizationPermissions = {
   addMembers: 'organization.members.add',
   removeMembers: 'organization.members.remove',
   updateMemberRoles: 'organization.members.update_role',
+  viewInvitations: 'organization.invitations.view',
+  createInvitation: 'organization.invitations.create',
+  cancelInvitation: 'organization.invitations.cancel',
 } as const satisfies Record<string, OrganizationPermission>
 
 export function hasOrganizationPermission(
@@ -37,7 +40,7 @@ export function canManageOrganizationMember(
 }
 
 export function assignableRolesFor(role: OrganizationRole): AssignableOrganizationRole[] {
-  if (role === 'owner') return ['manager', 'admin', 'employee']
+  if (role === 'owner') return ['admin', 'manager', 'employee']
   if (role === 'admin') return ['manager', 'employee']
   return []
 }

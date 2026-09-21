@@ -3,6 +3,8 @@ import { ProtectedRoute } from './auth/ProtectedRoute'
 import { DashboardPage } from './pages/DashboardPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { LoginPage } from './pages/LoginPage'
+import { InvitationLinkPage } from './pages/InvitationLinkPage'
+import { InvitationsPage } from './pages/InvitationsPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { CreateOrganizationPage } from './pages/organizations/CreateOrganizationPage'
@@ -21,6 +23,8 @@ function App() {
         <Route path="/organizations" element={<OrganizationsPage />} />
         <Route path="/organizations/new" element={<CreateOrganizationPage />} />
         <Route path="/organizations/:organizationId" element={<OrganizationDetailsPage />} />
+        <Route path="/invitations" element={<InvitationsPage />} />
+        <Route path="/invitations/:token" element={<InvitationLinkPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>

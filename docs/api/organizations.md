@@ -1,4 +1,4 @@
-# API Organizations, membres, rôles et permissions
+# API Organizations, membres, rôles, permissions et invitations
 
 Cette API permet à un utilisateur authentifié de créer, lister et consulter ses organisations. Les autorisations sont évaluées selon son rôle dans chaque organisation. Toutes les routes utilisent l’authentification SPA Laravel Sanctum (`auth:sanctum`) et acceptent ou retournent du JSON.
 
@@ -17,7 +17,10 @@ Cette API permet à un utilisateur authentifié de créer, lister et consulter s
     "organization.members.view",
     "organization.members.add",
     "organization.members.remove",
-    "organization.members.update_role"
+    "organization.members.update_role",
+    "organization.invitations.view",
+    "organization.invitations.create",
+    "organization.invitations.cancel"
   ]
 }
 ```
@@ -36,6 +39,9 @@ Le slug est généré par le serveur à la création et reste stable après un r
 | Ajouter un membre existant | Oui | Non | Oui | Non |
 | Retirer un membre ordinaire | Oui | Non | Oui | Non |
 | Modifier le rôle d’un membre | Oui | Non | Oui | Non |
+| Consulter les invitations de l’organisation | Oui | Non | Oui | Non |
+| Créer une invitation | Oui | Non | Oui | Non |
+| Annuler une invitation autorisée | Oui | Non | Oui | Non |
 
 Les permissions exposées par l’API sont :
 
@@ -47,6 +53,9 @@ Les permissions exposées par l’API sont :
 | `organization.members.add` | Ajouter un utilisateur existant |
 | `organization.members.remove` | Retirer un membre autorisé |
 | `organization.members.update_role` | Modifier le rôle d’un membre autorisé |
+| `organization.invitations.view` | Consulter les invitations de l’organisation |
+| `organization.invitations.create` | Créer une invitation |
+| `organization.invitations.cancel` | Annuler une invitation encore active |
 
 ### Règles particulières de l’administrateur
 
@@ -128,6 +137,68 @@ Une tentative du propriétaire de modifier son propre rôle produit `409 Conflic
 
 Le propriétaire peut retirer tout membre ordinaire. Un administrateur peut retirer uniquement un `manager` ou un `employee`, jamais lui-même. La réponse réussie est `204 No Content`. Le propriétaire ne peut pas être retiré (`409 Conflict` lorsqu’il effectue lui-même la tentative). Un utilisateur absent de l’organisation produit `404 Not Found`.
 
+## Invitations
+
+Une invitation est une ressource dédiée contenant l’organisation, l’adresse e-mail normalisée, le rôle proposé, son statut, son auteur et sa date d’expiration. Sa durée de validité par défaut est de 7 jours, configurable avec `ORGANIZATION_INVITATION_EXPIRATION_DAYS`.
+
+Les statuts terminaux sont `accepted`, `declined` et `cancelled`. Seul `pending` peut évoluer vers l’un de ces statuts; une invitation terminée ne redevient jamais active. Une invitation `pending` dont `expires_at` est dépassé reste représentée par cette date et ne peut plus être acceptée, refusée ni annulée.
+
+### Gestion dans une organisation
+
+- `GET /api/organizations/{organization}/invitations` liste les invitations pour un `owner` ou un `admin`.
+- `POST /api/organizations/{organization}/invitations` crée une invitation et retourne `201 Created`.
+- `DELETE /api/organizations/{organization}/invitations/{invitation}` annule une invitation active et retourne `204 No Content`.
+
+Corps de création :
+
+```json
+{
+  "email": "member@example.com",
+  "role": "employee"
+}
+```
+
+Le propriétaire peut proposer `admin`, `manager` ou `employee`. Un administrateur peut proposer uniquement `manager` ou `employee`, et ne peut pas annuler une invitation au rôle `admin`. Les rôles `manager` et `employee` n’ont aucun accès aux invitations de l’organisation. `owner` n’est jamais invitable.
+
+Une adresse déjà membre ou possédant déjà une invitation `pending` produit `409 Conflict`. L’unicité `organisation + e-mail normalisé` des invitations actives est également protégée par un index partiel PostgreSQL, afin de couvrir les créations concurrentes.
+
+Exemple de Resource :
+
+```json
+{
+  "id": 12,
+  "organization": { "id": 1, "name": "Atlas Digital", "slug": "atlas-digital" },
+  "email": "member@example.com",
+  "role": "employee",
+  "status": "pending",
+  "expires_at": "2026-09-28T12:00:00.000000Z",
+  "is_expired": false,
+  "created_at": "2026-09-21T12:00:00.000000Z",
+  "invited_by": { "id": 1, "name": "Amina Example" }
+}
+```
+
+Le hash du token n’est jamais présent dans une Resource.
+
+### Invitations reçues
+
+- `GET /api/invitations` retourne uniquement les invitations dont l’e-mail normalisé correspond au compte authentifié.
+- `GET /api/invitations/{identifier}` consulte une invitation via son token reçu ou, pour l’interface authentifiée, via son identifiant filtré par l’e-mail du compte.
+- `POST /api/invitations/{identifier}/accept` accepte l’invitation.
+- `POST /api/invitations/{identifier}/decline` la refuse.
+
+Les actions exigent Sanctum et une correspondance stricte entre l’adresse destinataire et le compte. Un token invalide, un identifiant appartenant à une autre adresse ou une invitation destinée à un autre compte retourne `404`, afin de limiter l’énumération. Une invitation expirée retourne `410 Gone`; une invitation déjà traitée retourne `409 Conflict`.
+
+L’acceptation verrouille l’invitation dans une transaction, revalide son statut, son expiration, l’e-mail, le rôle et l’absence de membership, puis crée exactement une ligne `organization_user` avec le rôle proposé et renseigne `accepted_at`. Une contrainte unique sur le membership et le verrou empêchent une double acceptation.
+
+Une adresse sans compte peut être invitée. Aucun compte et aucun mot de passe temporaire ne sont créés. Si un compte est créé ultérieurement avec cette adresse, l’invitation apparaît dans `GET /api/invitations` tant qu’elle est encore valide.
+
+### Token et notification
+
+Le serveur génère 32 octets aléatoires cryptographiquement sûrs et transmet leur représentation hexadécimale uniquement dans le lien e-mail. PostgreSQL stocke exclusivement son hash SHA-256 unique. Le lien frontend `/invitations/{token}` conserve le token dans l’URL pendant le parcours de connexion ou d’inscription et ne l’écrit pas dans `localStorage`.
+
+La notification Laravel indique l’organisation, le rôle, l’expiration et le lien d’action. Le mailer par défaut de développement et de test est `array` pour éviter tout envoi réel et toute journalisation du lien; aucun fournisseur ni secret SMTP n’est configuré.
+
 ## Isolation et erreurs HTTP
 
 Chaque autorisation combine l’utilisateur authentifié, l’organisation ciblée, son rôle dans cette organisation et, lorsque nécessaire, le membre ciblé. Un rôle détenu dans une organisation n’accorde aucun droit dans une autre.
@@ -136,10 +207,11 @@ Chaque autorisation combine l’utilisateur authentifié, l’organisation cibl�
 - `403 Forbidden` : l’utilisateur est membre, mais son rôle ou la cible protégée interdit l’action.
 - `404 Not Found` : ressource inexistante, membre absent ou organisation inaccessible à un utilisateur extérieur. Le `404` évite de divulguer l’existence d’une organisation à un non-membre.
 - `409 Conflict` : adhésion dupliquée ou tentative du propriétaire de modifier ou retirer son propre rôle protégé.
+- `410 Gone` : invitation expirée.
 - `422 Unprocessable Content` : données invalides, avec le format Laravel `message` et `errors`.
 
 Pour une SPA, initialiser la protection CSRF via `/sanctum/csrf-cookie`, puis utiliser la session ouverte par les endpoints d’authentification existants. Aucune donnée de mot de passe ou de token n’est exposée par les Resources.
 
 ## Limites de cette étape
 
-Ce RBAC couvre uniquement les organisations, leurs membres et leurs rôles. Les invitations, le transfert de propriété, les agents IA, workflows, tâches et autres fonctionnalités multi-tenant restent hors périmètre.
+Les invitations sont envoyées via l’infrastructure mail Laravel configurée par l’environnement. Aucun fournisseur externe, relance automatique ou commande de purge des invitations expirées n’est ajouté. Le transfert de propriété, les agents IA, workflows, tâches et autres fonctionnalités restent hors périmètre.

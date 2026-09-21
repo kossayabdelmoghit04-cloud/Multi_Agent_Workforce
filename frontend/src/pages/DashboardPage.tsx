@@ -28,7 +28,7 @@ export function DashboardPage() {
         <button onClick={signOut} disabled={loggingOut} className="rounded-xl border border-slate-700 px-5 py-2.5 font-semibold hover:border-cyan-400 hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-60">{loggingOut ? 'Signing out…' : 'Logout'}</button>
       </div>
       <div className="mt-9 rounded-2xl border border-emerald-900 bg-emerald-950/40 p-5"><p className="text-sm font-semibold text-emerald-300">Protected access</p><p className="mt-1 text-sm text-emerald-200/70">{apiMessage}</p></div>
-      <Link to="/organizations" className="mt-5 inline-block rounded-xl bg-cyan-400 px-5 py-3 font-bold text-slate-950 hover:bg-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Manage organizations</Link>
+      <div className="mt-5 flex flex-wrap gap-3"><Link to="/organizations" className="inline-block rounded-xl bg-cyan-400 px-5 py-3 font-bold text-slate-950 hover:bg-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Manage organizations</Link><Link to="/invitations" className="inline-block rounded-xl border border-slate-700 px-5 py-3 font-bold hover:border-cyan-400 hover:text-cyan-300">Your invitations</Link></div>
       {error && <p role="alert" className="mt-4 text-sm text-rose-400">{error}</p>}
     </section>
   </main>

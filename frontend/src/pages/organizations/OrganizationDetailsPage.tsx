@@ -7,6 +7,7 @@ import { FormAlert } from '../../components/auth/FormAlert'
 import { PageLoader } from '../../components/auth/PageLoader'
 import { OrganizationForm } from '../../components/organizations/OrganizationForm'
 import { OrganizationLayout } from '../../components/organizations/OrganizationLayout'
+import { OrganizationInvitations } from '../../components/organizations/OrganizationInvitations'
 import { OrganizationMembers } from '../../components/organizations/OrganizationMembers'
 import { hasOrganizationPermission, organizationPermissions } from '../../permissions/organizationPermissions'
 import type { Organization } from '../../types/organization'
@@ -55,5 +56,6 @@ export function OrganizationDetailsPage() {
       }} /></div></section> : <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6"><h2 className="text-lg font-bold">Read-only access</h2><p className="mt-3 text-[var(--color-text-muted)]">Your {organization.current_user_role} role can view this organization and its members, but cannot rename it.</p></section>}
     </div>
     <div className="mt-6"><OrganizationMembers organization={organization} currentUserId={user?.id ?? 0} /></div>
+    <div className="mt-6"><OrganizationInvitations organization={organization} /></div>
   </OrganizationLayout>
 }

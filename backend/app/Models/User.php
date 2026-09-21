@@ -46,6 +46,11 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    public function sentOrganizationInvitations(): HasMany
+    {
+        return $this->hasMany(OrganizationInvitation::class, 'invited_by');
+    }
+
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new ResetPasswordNotification($token));

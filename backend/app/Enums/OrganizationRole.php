@@ -18,4 +18,10 @@ enum OrganizationRole: string
             self::Employee->value,
         ];
     }
+
+    /** @return list<string> */
+    public static function invitableValues(): array
+    {
+        return [self::Admin->value, self::Manager->value, self::Employee->value];
+    }
 }

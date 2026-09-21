@@ -17,6 +17,7 @@ Tous les endpoints applicatifs utilisent le préfixe `/api` et échangent du JSO
 - `401 Unauthorized` et `403 Forbidden` : accès refusé.
 - `404 Not Found` : ressource inexistante.
 - `409 Conflict` : conflit avec l’état métier actuel de la ressource.
+- `410 Gone` : invitation connue mais expirée et définitivement inutilisable.
 - `422 Unprocessable Content` : validation échouée.
 - `500 Internal Server Error` : erreur inattendue, sans détail sensible.
 
