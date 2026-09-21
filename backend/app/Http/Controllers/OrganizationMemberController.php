@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OrganizationRole;
 use App\Http\Requests\Organization\DestroyOrganizationMemberRequest;
 use App\Http\Requests\Organization\StoreOrganizationMemberRequest;
+use App\Http\Requests\Organization\UpdateOrganizationMemberRoleRequest;
 use App\Http\Resources\OrganizationMemberResource;
 use App\Models\Organization;
 use App\Models\User;
@@ -35,7 +37,9 @@ class OrganizationMemberController extends Controller
         }
 
         try {
-            $organization->members()->attach($user->id);
+            $organization->members()->attach($user->id, [
+                'role' => OrganizationRole::Employee->value,
+            ]);
         } catch (QueryException $exception) {
             if (! in_array((string) $exception->getCode(), ['23000', '23505'], true)) {
                 throw $exception;
@@ -44,9 +48,35 @@ class OrganizationMemberController extends Controller
             return $this->conflict('This user is already a member of the organization.');
         }
 
-        return (new OrganizationMemberResource($user))
+        $member = $organization->members()->findOrFail($user->id);
+
+        return (new OrganizationMemberResource($member))
             ->response()
             ->setStatusCode(201);
+    }
+
+    public function updateRole(
+        UpdateOrganizationMemberRoleRequest $request,
+        Organization $organization,
+        User $user,
+    ): OrganizationMemberResource|JsonResponse {
+        if ($user->id === $organization->owner_id) {
+            return $this->conflict('The organization owner role cannot be changed.');
+        }
+
+        if (! $organization->members()->whereKey($user->id)->exists()) {
+            abort(404);
+        }
+
+        $role = $request->validated('role');
+        $member = $organization->members()->findOrFail($user->id);
+
+        if ($member->pivot->role->value !== $role) {
+            $organization->members()->updateExistingPivot($user->id, ['role' => $role]);
+            $member = $organization->members()->findOrFail($user->id);
+        }
+
+        return new OrganizationMemberResource($member);
     }
 
     public function destroy(

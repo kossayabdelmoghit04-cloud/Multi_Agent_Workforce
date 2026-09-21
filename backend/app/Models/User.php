@@ -40,7 +40,10 @@ class User extends Authenticatable
 
     public function organizations(): BelongsToMany
     {
-        return $this->belongsToMany(Organization::class)->withTimestamps();
+        return $this->belongsToMany(Organization::class)
+            ->using(OrganizationMembership::class)
+            ->withPivot('role')
+            ->withTimestamps();
     }
 
     public function sendPasswordResetNotification($token): void
