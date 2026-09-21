@@ -10,6 +10,7 @@ import { ProtectedRoute } from '../auth/ProtectedRoute'
 import { CreateOrganizationPage } from '../pages/organizations/CreateOrganizationPage'
 import { OrganizationDetailsPage } from '../pages/organizations/OrganizationDetailsPage'
 import { OrganizationsPage } from '../pages/organizations/OrganizationsPage'
+import type { Organization, OrganizationRole } from '../types/organization'
 
 vi.mock('../api/organizations', () => ({
   organizationsApi: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn() },
@@ -18,10 +19,32 @@ vi.mock('../api/organizationMembers', () => ({
   organizationMembersApi: { list: vi.fn(), add: vi.fn(), updateRole: vi.fn(), remove: vi.fn() },
 }))
 
-const organization = { id: 7, name: 'Atlas Digital', slug: 'atlas-digital', owner_id: 3 }
+const readPermissions = ['organization.view', 'organization.members.view'] as const
+const managementPermissions = [
+  ...readPermissions,
+  'organization.update',
+  'organization.members.add',
+  'organization.members.remove',
+  'organization.members.update_role',
+] as const
+
+function organizationFor(role: OrganizationRole): Organization {
+  return {
+    id: 7,
+    name: 'Atlas Digital',
+    slug: 'atlas-digital',
+    owner_id: 3,
+    current_user_role: role,
+    permissions: [...(role === 'owner' || role === 'admin' ? managementPermissions : readPermissions)],
+  }
+}
+
+const organization = organizationFor('owner')
 const owner = { id: 3, name: 'Organization Owner', email: 'owner@example.com' }
 const ownerMember = { ...owner, role: 'owner' as const, is_owner: true }
 const member = { id: 8, name: 'Team Member', email: 'member@example.com', role: 'employee' as const, is_owner: false }
+const admin = { id: 9, name: 'Organization Admin', email: 'admin@example.com' }
+const adminMember = { ...admin, role: 'admin' as const, is_owner: false }
 const api = vi.mocked(organizationsApi)
 const membersApi = vi.mocked(organizationMembersApi)
 const ownerAuth: AuthContextValue = { user: owner, isAuthenticated: true, isLoading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(), refreshUser: vi.fn() }
@@ -41,6 +64,14 @@ describe('organizations list', () => {
     renderAt(<OrganizationsPage />, '/organizations')
     expect(await screen.findByRole('heading', { name: organization.name })).toBeInTheDocument()
     expect(screen.getByText(organization.slug)).toBeInTheDocument()
+    expect(screen.getByText('owner')).toBeInTheDocument()
+  })
+
+  it('shows an organization where the user is a member', async () => {
+    api.list.mockResolvedValue([organizationFor('manager')])
+    renderAt(<OrganizationsPage />, '/organizations')
+    expect(await screen.findByRole('heading', { name: organization.name })).toBeInTheDocument()
+    expect(screen.getByText('manager')).toBeInTheDocument()
   })
 
   it('shows an explicit empty state', async () => {
@@ -121,6 +152,20 @@ describe('organization details', () => {
     expect(screen.getByText(organization.slug)).toBeInTheDocument()
   })
 
+  it('allows an admin to rename the organization', async () => {
+    const adminOrganization = organizationFor('admin')
+    api.get.mockResolvedValue(adminOrganization)
+    api.update.mockResolvedValue({ ...adminOrganization, name: 'Admin Renamed' })
+    renderAt(<OrganizationDetailsPage />, '/organizations/7', { ...ownerAuth, user: admin })
+
+    const input = await screen.findByLabelText('Organization name')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'Admin Renamed')
+    await userEvent.click(screen.getByRole('button', { name: 'Save name' }))
+
+    expect(api.update).toHaveBeenCalledWith(7, { name: 'Admin Renamed' })
+  })
+
   it('shows backend validation errors when renaming', async () => {
     api.get.mockResolvedValue(organization)
     api.update.mockRejectedValue(new ApiError('Validation failed.', 422, { name: ['The name must not be greater than 150 characters.'] }))
@@ -136,13 +181,13 @@ describe('organization details', () => {
     expect(await screen.findByRole('heading', { name: 'Organization not found' })).toBeInTheDocument()
   })
 
-  it('shows member-only access without owner actions', async () => {
-    api.get.mockResolvedValue(organization)
+  it.each(['manager', 'employee'] as const)('gives %s read-only organization access', async (role) => {
+    api.get.mockResolvedValue(organizationFor(role))
     membersApi.list.mockResolvedValue([ownerMember, member])
     const memberAuth = { ...ownerAuth, user: { id: member.id, name: member.name, email: member.email } }
     renderAt(<OrganizationDetailsPage />, '/organizations/7', memberAuth)
     expect(await screen.findByText(member.email)).toBeInTheDocument()
-    expect(screen.getByText('Only the owner can manage members and roles.')).toBeInTheDocument()
+    expect(screen.getByText('Your role has read-only member access.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add member' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Rename organization' })).not.toBeInTheDocument()
@@ -161,6 +206,26 @@ describe('organization members', () => {
     expect(screen.getByRole('combobox', { name: `Role for ${member.name}` })).toHaveValue('employee')
     expect(screen.queryByRole('combobox', { name: `Role for ${owner.name}` })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: `Save role for ${owner.name}` })).not.toBeInTheDocument()
+  })
+
+  it('limits admin controls to other managers and employees', async () => {
+    const managerMember = { ...member, id: 10, name: 'Team Manager', role: 'manager' as const }
+    const otherAdmin = { id: 11, name: 'Other Admin', email: 'other-admin@example.com', role: 'admin' as const, is_owner: false }
+    api.get.mockResolvedValue(organizationFor('admin'))
+    membersApi.list.mockResolvedValue([ownerMember, adminMember, otherAdmin, managerMember, member])
+    renderAt(<OrganizationDetailsPage />, '/organizations/7', { ...ownerAuth, user: admin })
+
+    expect(await screen.findByRole('button', { name: 'Add member' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: `Remove ${owner.name}` })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: `Remove ${admin.name}` })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: `Remove ${otherAdmin.name}` })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: `Remove ${managerMember.name}` })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: `Remove ${member.name}` })).toBeInTheDocument()
+
+    const selector = screen.getByRole('combobox', { name: `Role for ${member.name}` })
+    expect(selector).toHaveTextContent('Manager')
+    expect(selector).toHaveTextContent('Employee')
+    expect(selector).not.toHaveTextContent('Administrator')
   })
 
   it('shows the loading and empty states', async () => {
@@ -226,7 +291,7 @@ describe('organization members', () => {
     expect(await screen.findByText('The selected role is invalid.')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: `Save role for ${member.name}` }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Only the organization owner can change member roles.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your organization role does not allow this action.')
   })
 
   it('redirects to login when member loading returns 401', async () => {
@@ -253,7 +318,7 @@ describe('organization members', () => {
     const input = await screen.findByLabelText('Add an existing user')
     await userEvent.type(input, '8')
     await userEvent.click(screen.getByRole('button', { name: 'Add member' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Only the organization owner')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your organization role does not allow this action.')
     await userEvent.click(screen.getByRole('button', { name: 'Add member' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('already a member')
   })

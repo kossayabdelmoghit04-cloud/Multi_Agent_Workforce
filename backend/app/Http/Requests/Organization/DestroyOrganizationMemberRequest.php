@@ -9,7 +9,7 @@ class DestroyOrganizationMemberRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        Gate::authorize('manageMembers', $this->route('organization'));
+        Gate::authorize('removeMembers', $this->route('organization'));
 
         return true;
     }

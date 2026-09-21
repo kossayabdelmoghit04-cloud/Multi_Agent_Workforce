@@ -40,4 +40,23 @@ class Organization extends Model
             ->withPivot('role')
             ->withTimestamps();
     }
+
+    public function roleFor(User $user): ?OrganizationRole
+    {
+        if ($this->owner_id === $user->id) {
+            return OrganizationRole::Owner;
+        }
+
+        if ($this->relationLoaded('pivot') && $this->pivot?->user_id === $user->id) {
+            $role = $this->pivot->role;
+
+            return $role instanceof OrganizationRole ? $role : OrganizationRole::tryFrom($role);
+        }
+
+        $role = $this->members()
+            ->whereKey($user->id)
+            ->value('organization_user.role');
+
+        return is_string($role) ? OrganizationRole::tryFrom($role) : null;
+    }
 }

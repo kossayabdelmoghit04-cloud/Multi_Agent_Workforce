@@ -2,7 +2,13 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { organizationMembersApi } from '../../api/organizationMembers'
-import type { AssignableOrganizationRole, OrganizationMember, OrganizationRole } from '../../types/organization'
+import {
+  assignableRolesFor,
+  canManageOrganizationMember,
+  hasOrganizationPermission,
+  organizationPermissions,
+} from '../../permissions/organizationPermissions'
+import type { AssignableOrganizationRole, Organization, OrganizationMember, OrganizationRole } from '../../types/organization'
 import { FormAlert } from '../auth/FormAlert'
 
 const roleLabels: Record<OrganizationRole, string> = {
@@ -12,13 +18,10 @@ const roleLabels: Record<OrganizationRole, string> = {
   employee: 'Employee',
 }
 
-const assignableRoles: AssignableOrganizationRole[] = ['manager', 'admin', 'employee']
 type PendingAction = 'add' | `remove:${number}` | `role:${number}` | null
 
 function actionMessage(error: ApiError, action: 'add' | 'remove' | 'role'): string {
-  if (error.status === 403) return action === 'role'
-    ? 'Only the organization owner can change member roles.'
-    : 'Only the organization owner can manage members.'
+  if (error.status === 403) return 'Your organization role does not allow this action.'
   if (error.status === 404) return action === 'add'
     ? 'The organization or user could not be found.'
     : action === 'role'
@@ -40,7 +43,10 @@ function editableRoleDrafts(members: OrganizationMember[]): Record<number, Assig
   )
 }
 
-export function OrganizationMembers({ organizationId, canManage }: { organizationId: number; canManage: boolean }) {
+export function OrganizationMembers({ organization, currentUserId }: { organization: Organization; currentUserId: number }) {
+  const organizationId = organization.id
+  const canAddMembers = hasOrganizationPermission(organization, organizationPermissions.addMembers)
+  const assignableRoles = assignableRolesFor(organization.current_user_role)
   const navigate = useNavigate()
   const [members, setMembers] = useState<OrganizationMember[]>([])
   const [loading, setLoading] = useState(true)
@@ -155,10 +161,10 @@ export function OrganizationMembers({ organizationId, canManage }: { organizatio
   return <section aria-labelledby="organization-members-title" className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6">
     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
       <div><h2 id="organization-members-title" className="text-lg font-bold">Members</h2><p className="mt-1 text-sm text-[var(--color-text-muted)]">People who can access this organization.</p></div>
-      {!canManage && <p className="text-sm text-[var(--color-text-muted)]">Only the owner can manage members and roles.</p>}
+      {!canAddMembers && <p className="text-sm text-[var(--color-text-muted)]">Your role has read-only member access.</p>}
     </div>
 
-    {canManage && <form onSubmit={addMember} noValidate className="mt-6 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+    {canAddMembers && <form onSubmit={addMember} noValidate className="mt-6 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
       <label htmlFor="member-user-id" className="block text-sm font-semibold">Add an existing user</label>
       <p id="member-user-id-hint" className="mt-1 text-sm text-[var(--color-text-muted)]">Enter the numeric ID of an existing account. New members start as Employees.</p>
       <div className="mt-3 flex flex-col gap-3 sm:flex-row">
@@ -177,20 +183,22 @@ export function OrganizationMembers({ organizationId, canManage }: { organizatio
             const rolePending = pendingAction === `role:${member.id}`
             const removePending = pendingAction === `remove:${member.id}`
             const draft = roleDrafts[member.id]
+            const canUpdateRole = canManageOrganizationMember(organization, currentUserId, member, organizationPermissions.updateMemberRoles)
+            const canRemove = canManageOrganizationMember(organization, currentUserId, member, organizationPermissions.removeMembers)
             return <li key={member.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{member.name}</p><span className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-xs font-bold text-[var(--color-primary)]">{roleLabels[member.role]}</span></div>
                 <p className="mt-1 break-all text-sm text-[var(--color-text-muted)]">{member.email}</p><p className="mt-1 text-xs text-[var(--color-text-muted)]">User ID: {member.id}</p>
               </div>
-              {canManage && !member.is_owner && <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                <div>
+              {(canUpdateRole || canRemove) && <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                {canUpdateRole && <div>
                   <select aria-label={`Role for ${member.name}`} aria-describedby={roleErrors[member.id] ? `member-role-error-${member.id}` : undefined} aria-invalid={Boolean(roleErrors[member.id])} value={draft} onChange={(event) => setRoleDrafts((current) => ({ ...current, [member.id]: event.target.value as AssignableOrganizationRole }))} disabled={pendingAction !== null} className="min-h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm text-[var(--color-text)] outline-none focus:border-[var(--color-focus)] focus:ring-2 focus:ring-[var(--color-focus)]/20 disabled:cursor-not-allowed disabled:opacity-60">
                     {assignableRoles.map((role) => <option key={role} value={role}>{roleLabels[role]}</option>)}
                   </select>
                   {roleErrors[member.id] && <p id={`member-role-error-${member.id}`} role="alert" className="mt-1 text-sm text-[var(--color-error)]">{roleErrors[member.id]}</p>}
-                </div>
-                <button type="button" onClick={() => void updateRole(member)} disabled={pendingAction !== null || draft === member.role} aria-label={`Save role for ${member.name}`} className="min-h-10 rounded-lg bg-[var(--color-primary)] px-3 text-sm font-bold text-[var(--color-primary-text)] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] disabled:cursor-not-allowed disabled:opacity-60">{rolePending ? 'Saving…' : 'Save role'}</button>
-                <button type="button" onClick={() => void removeMember(member)} disabled={pendingAction !== null} aria-label={`Remove ${member.name}`} className="min-h-10 rounded-lg border border-[var(--color-error)] px-3 text-sm font-semibold text-[var(--color-error)] hover:bg-[var(--auth-alert-error-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] disabled:cursor-not-allowed disabled:opacity-60">{removePending ? 'Removing…' : 'Remove'}</button>
+                </div>}
+                {canUpdateRole && <button type="button" onClick={() => void updateRole(member)} disabled={pendingAction !== null || draft === member.role} aria-label={`Save role for ${member.name}`} className="min-h-10 rounded-lg bg-[var(--color-primary)] px-3 text-sm font-bold text-[var(--color-primary-text)] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] disabled:cursor-not-allowed disabled:opacity-60">{rolePending ? 'Saving…' : 'Save role'}</button>}
+                {canRemove && <button type="button" onClick={() => void removeMember(member)} disabled={pendingAction !== null} aria-label={`Remove ${member.name}`} className="min-h-10 rounded-lg border border-[var(--color-error)] px-3 text-sm font-semibold text-[var(--color-error)] hover:bg-[var(--auth-alert-error-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] disabled:cursor-not-allowed disabled:opacity-60">{removePending ? 'Removing…' : 'Remove'}</button>}
               </div>}
             </li>
           })}</ul>}

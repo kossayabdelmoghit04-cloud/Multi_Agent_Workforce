@@ -9,7 +9,7 @@ class StoreOrganizationMemberRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        Gate::authorize('manageMembers', $this->route('organization'));
+        Gate::authorize('addMembers', $this->route('organization'));
 
         return true;
     }
