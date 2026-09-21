@@ -98,7 +98,9 @@ class OrganizationTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2)
             ->assertJsonPath('0.id', $joined->id)
+            ->assertJsonPath('0.current_user_role', 'employee')
             ->assertJsonPath('1.id', $owned->id)
+            ->assertJsonPath('1.current_user_role', 'owner')
             ->assertJsonMissing(['id' => $unrelated->id]);
     }
 

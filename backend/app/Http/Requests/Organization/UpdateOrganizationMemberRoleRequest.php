@@ -11,7 +11,7 @@ class UpdateOrganizationMemberRoleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        Gate::authorize('manageRoles', $this->route('organization'));
+        Gate::authorize('updateMemberRoles', $this->route('organization'));
 
         return true;
     }

@@ -19,7 +19,7 @@ class OrganizationMemberController extends Controller
 {
     public function index(Organization $organization): AnonymousResourceCollection
     {
-        Gate::authorize('view', $organization);
+        Gate::authorize('viewMembers', $organization);
 
         return OrganizationMemberResource::collection(
             $organization->members()->orderBy('users.name')->orderBy('users.id')->get()
@@ -60,19 +60,21 @@ class OrganizationMemberController extends Controller
         Organization $organization,
         User $user,
     ): OrganizationMemberResource|JsonResponse {
-        if ($user->id === $organization->owner_id) {
-            return $this->conflict('The organization owner role cannot be changed.');
-        }
-
         if (! $organization->members()->whereKey($user->id)->exists()) {
             abort(404);
         }
 
-        $role = $request->validated('role');
+        $role = OrganizationRole::from($request->validated('role'));
+        Gate::authorize('updateMemberRole', [$organization, $user, $role]);
+
+        if ($user->id === $organization->owner_id) {
+            return $this->conflict('The organization owner role cannot be changed.');
+        }
+
         $member = $organization->members()->findOrFail($user->id);
 
-        if ($member->pivot->role->value !== $role) {
-            $organization->members()->updateExistingPivot($user->id, ['role' => $role]);
+        if ($member->pivot->role !== $role) {
+            $organization->members()->updateExistingPivot($user->id, ['role' => $role->value]);
             $member = $organization->members()->findOrFail($user->id);
         }
 
@@ -84,12 +86,14 @@ class OrganizationMemberController extends Controller
         Organization $organization,
         User $user,
     ): Response|JsonResponse {
-        if ($user->id === $organization->owner_id) {
-            return $this->conflict('The organization owner cannot be removed.');
-        }
-
         if (! $organization->members()->whereKey($user->id)->exists()) {
             abort(404);
+        }
+
+        Gate::authorize('removeMember', [$organization, $user]);
+
+        if ($user->id === $organization->owner_id) {
+            return $this->conflict('The organization owner cannot be removed.');
         }
 
         $organization->members()->detach($user->id);

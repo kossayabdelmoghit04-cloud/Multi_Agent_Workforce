@@ -3,6 +3,8 @@ export interface Organization {
   name: string
   slug: string
   owner_id: number
+  current_user_role: OrganizationRole
+  permissions: OrganizationPermission[]
 }
 
 export interface CreateOrganizationPayload {
@@ -13,6 +15,13 @@ export type UpdateOrganizationPayload = CreateOrganizationPayload
 
 export type OrganizationRole = 'owner' | 'manager' | 'admin' | 'employee'
 export type AssignableOrganizationRole = Exclude<OrganizationRole, 'owner'>
+export type OrganizationPermission =
+  | 'organization.view'
+  | 'organization.update'
+  | 'organization.members.view'
+  | 'organization.members.add'
+  | 'organization.members.remove'
+  | 'organization.members.update_role'
 
 export interface OrganizationMember {
   id: number
