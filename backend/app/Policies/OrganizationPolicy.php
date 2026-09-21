@@ -25,6 +25,11 @@ class OrganizationPolicy
         return $this->manage($user, $organization);
     }
 
+    public function manageRoles(User $user, Organization $organization): Response
+    {
+        return $this->manage($user, $organization);
+    }
+
     private function manage(User $user, Organization $organization): Response
     {
         if ($user->id === $organization->owner_id) {

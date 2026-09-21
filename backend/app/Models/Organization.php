@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\OrganizationRole;
 use Database\Factories\OrganizationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,9 @@ class Organization extends Model
     protected static function booted(): void
     {
         static::created(function (Organization $organization) {
-            $organization->members()->syncWithoutDetaching([$organization->owner_id]);
+            $organization->members()->syncWithoutDetaching([
+                $organization->owner_id => ['role' => OrganizationRole::Owner->value],
+            ]);
         });
     }
 
@@ -32,6 +35,9 @@ class Organization extends Model
 
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withTimestamps();
+        return $this->belongsToMany(User::class)
+            ->using(OrganizationMembership::class)
+            ->withPivot('role')
+            ->withTimestamps();
     }
 }

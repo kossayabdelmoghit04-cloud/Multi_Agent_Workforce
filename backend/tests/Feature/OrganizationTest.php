@@ -32,6 +32,7 @@ class OrganizationTest extends TestCase
         $this->assertDatabaseHas('organization_user', [
             'organization_id' => $organizationId,
             'user_id' => $user->id,
+            'role' => 'owner',
         ]);
     }
 

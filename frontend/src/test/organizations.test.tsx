@@ -15,13 +15,13 @@ vi.mock('../api/organizations', () => ({
   organizationsApi: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn() },
 }))
 vi.mock('../api/organizationMembers', () => ({
-  organizationMembersApi: { list: vi.fn(), add: vi.fn(), remove: vi.fn() },
+  organizationMembersApi: { list: vi.fn(), add: vi.fn(), updateRole: vi.fn(), remove: vi.fn() },
 }))
 
 const organization = { id: 7, name: 'Atlas Digital', slug: 'atlas-digital', owner_id: 3 }
 const owner = { id: 3, name: 'Organization Owner', email: 'owner@example.com' }
-const ownerMember = { ...owner, is_owner: true }
-const member = { id: 8, name: 'Team Member', email: 'member@example.com', is_owner: false }
+const ownerMember = { ...owner, role: 'owner' as const, is_owner: true }
+const member = { id: 8, name: 'Team Member', email: 'member@example.com', role: 'employee' as const, is_owner: false }
 const api = vi.mocked(organizationsApi)
 const membersApi = vi.mocked(organizationMembersApi)
 const ownerAuth: AuthContextValue = { user: owner, isAuthenticated: true, isLoading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(), refreshUser: vi.fn() }
@@ -142,13 +142,27 @@ describe('organization details', () => {
     const memberAuth = { ...ownerAuth, user: { id: member.id, name: member.name, email: member.email } }
     renderAt(<OrganizationDetailsPage />, '/organizations/7', memberAuth)
     expect(await screen.findByText(member.email)).toBeInTheDocument()
-    expect(screen.getByText('Only the owner can manage members.')).toBeInTheDocument()
+    expect(screen.getByText('Only the owner can manage members and roles.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add member' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Rename organization' })).not.toBeInTheDocument()
   })
 })
 
 describe('organization members', () => {
+  it('shows every role and only lets the owner edit non-owner roles', async () => {
+    api.get.mockResolvedValue(organization)
+    membersApi.list.mockResolvedValue([ownerMember, member])
+    renderAt(<OrganizationDetailsPage />, '/organizations/7')
+
+    expect(await screen.findByText(owner.email)).toBeInTheDocument()
+    expect(screen.getByText('Owner')).toBeInTheDocument()
+    expect(screen.getAllByText('Employee').length).toBeGreaterThan(0)
+    expect(screen.getByRole('combobox', { name: `Role for ${member.name}` })).toHaveValue('employee')
+    expect(screen.queryByRole('combobox', { name: `Role for ${owner.name}` })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: `Save role for ${owner.name}` })).not.toBeInTheDocument()
+  })
+
   it('shows the loading and empty states', async () => {
     api.get.mockResolvedValue(organization)
     let resolveMembers: (members: []) => void = () => undefined
@@ -181,6 +195,38 @@ describe('organization members', () => {
     expect(membersApi.remove).toHaveBeenCalledWith(organization.id, member.id)
     expect(await screen.findByText(`${member.name} was removed from the organization.`)).toBeInTheDocument()
     expect(screen.queryByText(member.email)).not.toBeInTheDocument()
+  })
+
+  it('updates a member role and shows success', async () => {
+    api.get.mockResolvedValue(organization)
+    membersApi.list.mockResolvedValue([ownerMember, member])
+    membersApi.updateRole.mockResolvedValue({ ...member, role: 'admin' })
+    renderAt(<OrganizationDetailsPage />, '/organizations/7')
+
+    const selector = await screen.findByRole('combobox', { name: `Role for ${member.name}` })
+    await userEvent.selectOptions(selector, 'admin')
+    await userEvent.click(screen.getByRole('button', { name: `Save role for ${member.name}` }))
+
+    expect(membersApi.updateRole).toHaveBeenCalledWith(organization.id, member.id, { role: 'admin' })
+    expect(await screen.findByText(`${member.name}’s role was updated to Administrator.`)).toBeInTheDocument()
+    expect(selector).toHaveValue('admin')
+  })
+
+  it('shows role validation and authorization errors', async () => {
+    api.get.mockResolvedValue(organization)
+    membersApi.list.mockResolvedValue([ownerMember, member])
+    membersApi.updateRole
+      .mockRejectedValueOnce(new ApiError('Validation failed.', 422, { role: ['The selected role is invalid.'] }))
+      .mockRejectedValueOnce(new ApiError('Forbidden', 403))
+    renderAt(<OrganizationDetailsPage />, '/organizations/7')
+
+    const selector = await screen.findByRole('combobox', { name: `Role for ${member.name}` })
+    await userEvent.selectOptions(selector, 'manager')
+    await userEvent.click(screen.getByRole('button', { name: `Save role for ${member.name}` }))
+    expect(await screen.findByText('The selected role is invalid.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: `Save role for ${member.name}` }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Only the organization owner can change member roles.')
   })
 
   it('redirects to login when member loading returns 401', async () => {
