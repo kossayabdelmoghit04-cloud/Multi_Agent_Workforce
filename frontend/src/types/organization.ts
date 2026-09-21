@@ -22,6 +22,9 @@ export type OrganizationPermission =
   | 'organization.members.add'
   | 'organization.members.remove'
   | 'organization.members.update_role'
+  | 'organization.invitations.view'
+  | 'organization.invitations.create'
+  | 'organization.invitations.cancel'
 
 export interface OrganizationMember {
   id: number
@@ -36,5 +39,24 @@ export interface AddOrganizationMemberPayload {
 }
 
 export interface UpdateOrganizationMemberRolePayload {
+  role: AssignableOrganizationRole
+}
+
+export type OrganizationInvitationStatus = 'pending' | 'accepted' | 'declined' | 'cancelled'
+
+export interface OrganizationInvitation {
+  id: number
+  organization: Pick<Organization, 'id' | 'name' | 'slug'>
+  email: string
+  role: AssignableOrganizationRole
+  status: OrganizationInvitationStatus
+  expires_at: string
+  is_expired: boolean
+  created_at: string
+  invited_by?: { id: number; name: string }
+}
+
+export interface CreateOrganizationInvitationPayload {
+  email: string
   role: AssignableOrganizationRole
 }

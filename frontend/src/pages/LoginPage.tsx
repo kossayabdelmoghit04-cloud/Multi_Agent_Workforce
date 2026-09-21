@@ -20,6 +20,7 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
+  const returnState = location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null
 
   if (!isLoading && isAuthenticated) return <Navigate to="/dashboard" replace />
 
@@ -51,7 +52,7 @@ export function LoginPage() {
     setSubmitting(true)
     try {
       await login({ email: normalizedEmail, password })
-      const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from
+      const from = returnState?.from
       const destination = from?.pathname ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}` : '/dashboard'
       navigate(destination, { replace: true })
     } catch (caught) {
@@ -71,7 +72,7 @@ export function LoginPage() {
       eyebrow="Secure workspace"
       title="Welcome back"
       description="Sign in to manage your workspace and AI workforce."
-      footer={<>New to Multi-Agent Workforce? <Link className="auth-link" to="/register">Create an account</Link></>}
+      footer={<>New to Multi-Agent Workforce? <Link className="auth-link" to="/register" state={returnState}>Create an account</Link></>}
     >
       <form className="auth-form" onSubmit={submit} noValidate>
         <FormAlert message={(location.state as { message?: string } | null)?.message} success />

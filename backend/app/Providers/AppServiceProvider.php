@@ -37,5 +37,9 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(3)->by($email.'|'.$request->ip());
         });
+
+        RateLimiter::for('invitation-actions', function (Request $request) {
+            return Limit::perMinute(20)->by(($request->user()?->id ?? 'guest').'|'.$request->ip());
+        });
     }
 }

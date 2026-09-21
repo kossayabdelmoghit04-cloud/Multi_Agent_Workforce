@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\OrganizationPermission;
 use App\Enums\OrganizationRole;
 use App\Models\Organization;
+use App\Models\OrganizationInvitation;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
@@ -38,6 +39,59 @@ class OrganizationPolicy
     public function updateMemberRoles(User $user, Organization $organization): Response
     {
         return $this->authorize($user, $organization, OrganizationPermission::UpdateMemberRoles);
+    }
+
+    public function viewInvitations(User $user, Organization $organization): Response
+    {
+        return $this->authorize($user, $organization, OrganizationPermission::ViewInvitations);
+    }
+
+    public function createInvitations(User $user, Organization $organization): Response
+    {
+        return $this->authorize($user, $organization, OrganizationPermission::CreateInvitation);
+    }
+
+    public function createInvitation(
+        User $user,
+        Organization $organization,
+        OrganizationRole $role,
+    ): Response {
+        $authorization = $this->createInvitations($user, $organization);
+        if ($authorization->denied()) {
+            return $authorization;
+        }
+
+        $allowed = match ($organization->roleFor($user)) {
+            OrganizationRole::Owner => OrganizationRole::invitableValues(),
+            OrganizationRole::Admin => [OrganizationRole::Manager->value, OrganizationRole::Employee->value],
+            default => [],
+        };
+
+        return in_array($role->value, $allowed, true)
+            ? Response::allow()
+            : Response::deny('Your organization role cannot assign the requested invitation role.');
+    }
+
+    public function cancelInvitation(
+        User $user,
+        Organization $organization,
+        OrganizationInvitation $invitation,
+    ): Response {
+        $authorization = $this->authorize($user, $organization, OrganizationPermission::CancelInvitation);
+        if ($authorization->denied()) {
+            return $authorization;
+        }
+
+        if ($invitation->organization_id !== $organization->id) {
+            return Response::denyAsNotFound();
+        }
+
+        if ($organization->roleFor($user) === OrganizationRole::Admin
+            && $invitation->role === OrganizationRole::Admin) {
+            return Response::deny('Administrators cannot cancel administrator invitations.');
+        }
+
+        return Response::allow();
     }
 
     public function removeMember(User $user, Organization $organization, User $member): Response

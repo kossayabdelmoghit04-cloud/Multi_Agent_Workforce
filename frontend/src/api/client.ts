@@ -41,6 +41,7 @@ function publicMessage(status: number): string {
   if (status === 403) return 'You do not have permission to perform this action.'
   if (status === 404) return 'The requested resource could not be found.'
   if (status === 409) return 'The request conflicts with the current state of the resource.'
+  if (status === 410) return 'This invitation has expired and can no longer be used.'
   if (status === 419) return 'Your secure session could not be refreshed. Reload the page and try again.'
   if (status === 429) return 'Too many attempts. Please wait before trying again.'
   if (status >= 500) return 'The service is temporarily unavailable. Please try again later.'
