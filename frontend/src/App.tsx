@@ -10,24 +10,30 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { CreateOrganizationPage } from './pages/organizations/CreateOrganizationPage'
 import { OrganizationDetailsPage } from './pages/organizations/OrganizationDetailsPage'
 import { OrganizationsPage } from './pages/organizations/OrganizationsPage'
+import { AppLayout } from './components/layout/AppLayout'
+import { LanguageProvider } from './i18n/LanguageContext'
 
 function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/reset-password" element={<ResetPasswordPage />} />
-      <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/organizations" element={<OrganizationsPage />} />
-        <Route path="/organizations/new" element={<CreateOrganizationPage />} />
-        <Route path="/organizations/:organizationId" element={<OrganizationDetailsPage />} />
-        <Route path="/invitations" element={<InvitationsPage />} />
-        <Route path="/invitations/:token" element={<InvitationLinkPage />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
+    <LanguageProvider>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+          </Route>
+          <Route path="/organizations" element={<OrganizationsPage />} />
+          <Route path="/organizations/new" element={<CreateOrganizationPage />} />
+          <Route path="/organizations/:organizationId" element={<OrganizationDetailsPage />} />
+          <Route path="/invitations" element={<InvitationsPage />} />
+          <Route path="/invitations/:token" element={<InvitationLinkPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </LanguageProvider>
   )
 }
 
