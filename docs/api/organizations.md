@@ -143,7 +143,7 @@ Le propriétaire peut retirer tout membre ordinaire. Un administrateur peut reti
 
 Une invitation est une ressource dédiée contenant l’organisation, l’adresse e-mail normalisée, le rôle proposé, son statut, son auteur et sa date d’expiration. Sa durée de validité par défaut est de 7 jours, configurable avec `ORGANIZATION_INVITATION_EXPIRATION_DAYS`.
 
-Les statuts terminaux sont `accepted`, `declined` et `cancelled`. Seul `pending` peut évoluer vers l’un de ces statuts; une invitation terminée ne redevient jamais active. Une invitation `pending` dont `expires_at` est dépassé reste représentée par cette date et ne peut plus être acceptée, refusée ni annulée.
+Les statuts terminaux sont `accepted`, `declined`, `cancelled` et `expired`. Seul `pending` peut évoluer vers l’un de ces statuts; une invitation terminée ne redevient jamais active. Une invitation `pending` dont `expires_at` est atteint ou dépassé est transitionnée vers `expired` lors de sa prochaine action ou avant une nouvelle invitation pour la même adresse. Elle ne peut plus être acceptée, refusée ni annulée.
 
 ### Gestion dans une organisation
 
@@ -162,7 +162,7 @@ Corps de création :
 
 Le propriétaire peut proposer `admin`, `manager` ou `employee`. Un administrateur peut proposer uniquement `manager` ou `employee`, et ne peut pas annuler une invitation au rôle `admin`. Les rôles `manager` et `employee` n’ont aucun accès aux invitations de l’organisation. `owner` n’est jamais invitable.
 
-Une adresse déjà membre ou possédant déjà une invitation `pending` produit `409 Conflict`. L’unicité `organisation + e-mail normalisé` des invitations actives est également protégée par un index partiel PostgreSQL, afin de couvrir les créations concurrentes.
+Une adresse déjà membre ou possédant déjà une invitation `pending` non expirée produit `409 Conflict`. Après expiration, la même adresse peut être réinvitée : l’ancienne invitation passe à `expired` et une nouvelle invitation avec un nouveau token est créée. L’unicité `organisation + e-mail normalisé` des invitations actives reste protégée par un index partiel PostgreSQL, afin de couvrir les créations concurrentes.
 
 Exemple de Resource :
 
@@ -189,7 +189,7 @@ Le hash du token n’est jamais présent dans une Resource.
 - `POST /api/invitations/{identifier}/accept` accepte l’invitation.
 - `POST /api/invitations/{identifier}/decline` la refuse.
 
-Les actions exigent Sanctum et une correspondance stricte entre l’adresse destinataire et le compte. Un token invalide, un identifiant appartenant à une autre adresse ou une invitation destinée à un autre compte retourne `404`, afin de limiter l’énumération. Une invitation expirée retourne `410 Gone`; une invitation déjà traitée retourne `409 Conflict`.
+Les actions exigent Sanctum et une correspondance stricte entre l’adresse destinataire et le compte. Un token invalide, un identifiant appartenant à une autre adresse ou une invitation destinée à un autre compte retourne `404`, afin de limiter l’énumération. Une invitation expirée retourne `410 Gone`; son ancien token reste définitivement inutilisable, y compris après une réinvitation. Une invitation déjà traitée retourne `409 Conflict`.
 
 L’acceptation verrouille l’invitation dans une transaction, revalide son statut, son expiration, l’e-mail, le rôle et l’absence de membership, puis crée exactement une ligne `organization_user` avec le rôle proposé et renseigne `accepted_at`. Une contrainte unique sur le membership et le verrou empêchent une double acceptation.
 

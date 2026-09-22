@@ -8,4 +8,5 @@ enum OrganizationInvitationStatus: string
     case Accepted = 'accepted';
     case Declined = 'declined';
     case Cancelled = 'cancelled';
+    case Expired = 'expired';
 }
