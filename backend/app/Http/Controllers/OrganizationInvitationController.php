@@ -57,19 +57,41 @@ class OrganizationInvitationController extends Controller
         $token = bin2hex(random_bytes(32));
 
         try {
-            $invitation = DB::transaction(fn () => $organization->invitations()->create([
-                'email' => $email,
-                'role' => $role,
-                'token_hash' => hash('sha256', $token),
-                'status' => OrganizationInvitationStatus::Pending,
-                'invited_by' => $request->user()->id,
-                'expires_at' => now()->addDays(max(1, (int) config('invitations.expiration_days'))),
-            ]));
+            $invitation = DB::transaction(function () use ($organization, $email, $role, $token, $request) {
+                $pendingInvitation = $organization->invitations()
+                    ->where('email', $email)
+                    ->where('status', OrganizationInvitationStatus::Pending)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($pendingInvitation !== null) {
+                    if (! $pendingInvitation->isExpired()) {
+                        return null;
+                    }
+
+                    $pendingInvitation->update([
+                        'status' => OrganizationInvitationStatus::Expired,
+                    ]);
+                }
+
+                return $organization->invitations()->create([
+                    'email' => $email,
+                    'role' => $role,
+                    'token_hash' => hash('sha256', $token),
+                    'status' => OrganizationInvitationStatus::Pending,
+                    'invited_by' => $request->user()->id,
+                    'expires_at' => now()->addDays(max(1, (int) config('invitations.expiration_days'))),
+                ]);
+            }, 3);
         } catch (QueryException $exception) {
             if (! $this->isUniqueViolation($exception)) {
                 throw $exception;
             }
 
+            return $this->conflict('A pending invitation already exists for this email.');
+        }
+
+        if ($invitation === null) {
             return $this->conflict('A pending invitation already exists for this email.');
         }
 
@@ -98,10 +120,17 @@ class OrganizationInvitationController extends Controller
 
             Gate::authorize('cancelInvitation', [$organization, $locked]);
 
+            if ($locked->status === OrganizationInvitationStatus::Expired) {
+                return $this->gone('This invitation has expired.');
+            }
             if ($locked->status !== OrganizationInvitationStatus::Pending) {
                 return $this->conflict('Only a pending invitation can be cancelled.');
             }
             if ($locked->isExpired()) {
+                $locked->update([
+                    'status' => OrganizationInvitationStatus::Expired,
+                ]);
+
                 return $this->gone('This invitation has expired.');
             }
 
@@ -219,10 +248,17 @@ class OrganizationInvitationController extends Controller
 
     private function activeStateError(OrganizationInvitation $invitation): ?JsonResponse
     {
+        if ($invitation->status === OrganizationInvitationStatus::Expired) {
+            return $this->gone('This invitation has expired.');
+        }
         if ($invitation->status !== OrganizationInvitationStatus::Pending) {
             return $this->conflict('This invitation has already been processed.');
         }
         if ($invitation->isExpired()) {
+            $invitation->update([
+                'status' => OrganizationInvitationStatus::Expired,
+            ]);
+
             return $this->gone('This invitation has expired.');
         }
 

@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Notifications\OrganizationInvitationNotification;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
@@ -134,6 +135,101 @@ class OrganizationInvitationTest extends TestCase
         $this->assertDatabaseCount('organization_invitations', 1);
     }
 
+    public function test_expired_pending_invitation_can_be_replaced_and_only_the_new_token_works(): void
+    {
+        Notification::fake();
+        $organization = Organization::factory()->create();
+        $recipient = User::factory()->create(['email' => 'recipient@example.com']);
+        [$expiredInvitation, $expiredToken] = $this->invitation(
+            $organization,
+            $recipient->email,
+            overrides: ['expires_at' => now()->subMinute()],
+        );
+
+        $this->actingAs($organization->owner)
+            ->postJson("/api/organizations/{$organization->id}/invitations", [
+                'email' => ' Recipient@Example.COM ',
+                'role' => 'manager',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('email', $recipient->email)
+            ->assertJsonPath('status', 'pending');
+
+        $expiredInvitation->refresh();
+        $newInvitation = OrganizationInvitation::query()
+            ->where('organization_id', $organization->id)
+            ->where('email', $recipient->email)
+            ->where('status', OrganizationInvitationStatus::Pending)
+            ->sole();
+
+        $this->assertSame(OrganizationInvitationStatus::Expired, $expiredInvitation->status);
+        $this->assertNotSame($expiredInvitation->token_hash, $newInvitation->token_hash);
+        $this->assertDatabaseCount('organization_invitations', 2);
+
+        $newToken = null;
+        Notification::assertSentOnDemand(
+            OrganizationInvitationNotification::class,
+            function ($notification, $channels, AnonymousNotifiable $notifiable) use (&$newToken) {
+                $actionUrl = $notification->toMail($notifiable)->actionUrl;
+                $newToken = rawurldecode(basename((string) parse_url($actionUrl, PHP_URL_PATH)));
+
+                return $channels === ['mail'];
+            }
+        );
+
+        $this->assertIsString($newToken);
+        $this->assertSame($newInvitation->token_hash, hash('sha256', $newToken));
+        $this->assertNotSame($newToken, $newInvitation->token_hash);
+
+        $this->actingAs($recipient)->postJson("/api/invitations/{$expiredToken}/accept")->assertGone();
+        $this->assertFalse($organization->members()->whereKey($recipient->id)->exists());
+
+        $this->actingAs($recipient)->postJson("/api/invitations/{$newToken}/accept")
+            ->assertOk()
+            ->assertJsonPath('status', 'accepted')
+            ->assertJsonPath('role', 'manager');
+
+        $this->actingAs($recipient)->postJson("/api/invitations/{$expiredToken}/accept")->assertGone();
+        $this->assertSame(OrganizationInvitationStatus::Expired, $expiredInvitation->fresh()->status);
+        $this->assertSame(1, $organization->members()->whereKey($recipient->id)->count());
+    }
+
+    public function test_reinvitation_after_expiration_is_isolated_per_organization(): void
+    {
+        Notification::fake();
+        $first = Organization::factory()->create();
+        $second = Organization::factory()->create();
+        $email = 'shared@example.com';
+        [$expired] = $this->invitation($first, $email, overrides: ['expires_at' => now()->subMinute()]);
+        [$secondActive] = $this->invitation($second, $email);
+
+        $this->actingAs($first->owner)
+            ->postJson("/api/organizations/{$first->id}/invitations", [
+                'email' => $email,
+                'role' => 'employee',
+            ])->assertCreated();
+
+        $this->assertSame(OrganizationInvitationStatus::Expired, $expired->fresh()->status);
+        $this->assertSame(OrganizationInvitationStatus::Pending, $secondActive->fresh()->status);
+        $this->assertSame(1, $first->invitations()->where('status', OrganizationInvitationStatus::Pending)->count());
+        $this->assertSame(1, $second->invitations()->where('status', OrganizationInvitationStatus::Pending)->count());
+
+        $this->actingAs($second->owner)
+            ->postJson("/api/organizations/{$second->id}/invitations", [
+                'email' => strtoupper($email),
+                'role' => 'employee',
+            ])->assertConflict();
+    }
+
+    public function test_database_constraint_rejects_two_active_invitations_for_same_organization_and_email(): void
+    {
+        $organization = Organization::factory()->create();
+        $this->invitation($organization, 'recipient@example.com');
+
+        $this->expectException(QueryException::class);
+        $this->invitation($organization, 'recipient@example.com');
+    }
+
     public function test_invitation_permissions_are_exposed_by_organization_resource(): void
     {
         $organization = Organization::factory()->create();
@@ -252,9 +348,10 @@ class OrganizationInvitationTest extends TestCase
     {
         $organization = Organization::factory()->create();
         $recipient = User::factory()->create(['email' => 'recipient@example.com']);
-        [, $token] = $this->invitation($organization, $recipient->email, overrides: ['expires_at' => now()->subMinute()]);
+        [$invitation, $token] = $this->invitation($organization, $recipient->email, overrides: ['expires_at' => now()->subMinute()]);
 
         $this->actingAs($recipient)->postJson("/api/invitations/{$token}/accept")->assertGone();
+        $this->assertSame(OrganizationInvitationStatus::Expired, $invitation->fresh()->status);
         $this->actingAs($recipient)->postJson("/api/invitations/{$token}/decline")->assertGone();
         $this->assertFalse($organization->members()->whereKey($recipient->id)->exists());
     }
