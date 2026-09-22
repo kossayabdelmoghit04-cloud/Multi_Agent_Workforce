@@ -48,7 +48,271 @@
   --space-6: 24px;
   --space-8: 32px;
   --transition-fast: 180ms ease;
+
+  /* ── Dashboard layout tokens ── */
+  --sidebar-width: 248px;
+  --sidebar-collapsed-width: 64px;
+  --topbar-height: 60px;
+
+  /* ── Dashboard surface tokens ── */
+  --color-surface-elevated: #1e2d47;
+  --color-surface-dark: #0f1829;
+  --color-border-subtle: rgba(255, 255, 255, 0.06);
+  --color-border-muted: rgba(255, 255, 255, 0.10);
+
+  /* ── KPI accent colors ── */
+  --kpi-violet-bg: rgba(124, 58, 237, 0.15);
+  --kpi-violet-ring: rgba(124, 58, 237, 0.35);
+  --kpi-cyan-bg: rgba(34, 211, 238, 0.12);
+  --kpi-cyan-ring: rgba(34, 211, 238, 0.30);
+  --kpi-emerald-bg: rgba(52, 211, 153, 0.12);
+  --kpi-emerald-ring: rgba(52, 211, 153, 0.30);
+  --kpi-amber-bg: rgba(251, 191, 36, 0.12);
+  --kpi-amber-ring: rgba(251, 191, 36, 0.28);
+
+  /* ── Status palette ── */
+  --status-completed-bg: rgba(52, 211, 153, 0.12);
+  --status-completed-text: #34d399;
+  --status-running-bg: rgba(96, 165, 250, 0.12);
+  --status-running-text: #60a5fa;
+  --status-failed-bg: rgba(248, 113, 113, 0.12);
+  --status-failed-text: #f87171;
+  --status-pending-bg: rgba(251, 191, 36, 0.10);
+  --status-pending-text: #fbbf24;
+  --status-queued-bg: rgba(148, 163, 184, 0.10);
+  --status-queued-text: #94a3b8;
+
+  /* ── Scrollbar ── */
+  --scrollbar-track: rgba(255, 255, 255, 0.03);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.12);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.22);
 }
+
+/* ── Scrollbar styling ───────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+
+/* ── Dashboard layout ───────────────────────────────────────── */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+.app-sidebar {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-width);
+  background: var(--color-surface-dark);
+  border-inline-end: 1px solid var(--color-border-subtle);
+  transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1), width 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  margin-inline-start: var(--sidebar-width);
+  transition: margin-inline-start 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--topbar-height);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 24px;
+  background: color-mix(in srgb, var(--color-surface-dark) 92%, transparent);
+  border-block-end: 1px solid var(--color-border-subtle);
+  backdrop-filter: blur(16px) saturate(130%);
+}
+
+.app-content {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+/* ── Mobile sidebar ─────────────────────────────────────────── */
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(2px);
+  animation: fade-in 200ms ease both;
+}
+
+@media (max-width: 1023px) {
+  .app-main { margin-inline-start: 0; }
+  .app-sidebar {
+    transform: translateX(-100%);
+    &.sidebar-open { transform: translateX(0); }
+  }
+  [dir="rtl"] .app-sidebar {
+    transform: translateX(100%);
+    &.sidebar-open { transform: translateX(0); }
+  }
+}
+
+/* ── Cards ──────────────────────────────────────────────────── */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.card:hover { border-color: var(--color-border-muted); }
+
+/* ── Sidebar nav ────────────────────────────────────────────── */
+.sidebar-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 180ms ease, color 180ms ease;
+  cursor: pointer;
+}
+.sidebar-nav-item:hover { background: rgba(255, 255, 255, 0.06); color: var(--color-text); }
+.sidebar-nav-item.active {
+  background: rgba(96, 165, 250, 0.12);
+  color: var(--color-primary);
+}
+.sidebar-nav-item.active svg { color: var(--color-primary); }
+
+/* ── Status badges ──────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.badge--completed { background: var(--status-completed-bg); color: var(--status-completed-text); }
+.badge--running { background: var(--status-running-bg); color: var(--status-running-text); }
+.badge--failed { background: var(--status-failed-bg); color: var(--status-failed-text); }
+.badge--pending { background: var(--status-pending-bg); color: var(--status-pending-text); }
+.badge--queued { background: var(--status-queued-bg); color: var(--status-queued-text); }
+
+/* ── KPI icon wrappers ──────────────────────────────────────── */
+.kpi-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+.kpi-icon--violet { background: var(--kpi-violet-bg); color: #a78bfa; box-shadow: 0 0 0 1px var(--kpi-violet-ring); }
+.kpi-icon--cyan { background: var(--kpi-cyan-bg); color: #22d3ee; box-shadow: 0 0 0 1px var(--kpi-cyan-ring); }
+.kpi-icon--emerald { background: var(--kpi-emerald-bg); color: #34d399; box-shadow: 0 0 0 1px var(--kpi-emerald-ring); }
+.kpi-icon--amber { background: var(--kpi-amber-bg); color: #fbbf24; box-shadow: 0 0 0 1px var(--kpi-amber-ring); }
+
+/* ── Icon button ────────────────────────────────────────────── */
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--color-text); }
+.icon-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* ── Node status pulse ──────────────────────────────────────── */
+.node-pulse {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.node-pulse::before {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  content: "";
+}
+.node-pulse--active { background: #34d399; }
+.node-pulse--active::before { background: rgba(52, 211, 153, 0.28); }
+.node-pulse--idle { background: #94a3b8; }
+.node-pulse--idle::before { background: transparent; }
+.node-pulse--error { background: #f87171; }
+.node-pulse--error::before { background: rgba(248, 113, 113, 0.28); animation-duration: 1.2s; }
+.node-pulse--queued { background: #fbbf24; }
+.node-pulse--queued::before { background: transparent; }
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 1; }
+  70% { transform: scale(2); opacity: 0; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
+/* ── Dashboard grid ─────────────────────────────────────────── */
+.dashboard-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .dashboard-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1280px) {
+  .dashboard-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+.dashboard-main-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 1024px) {
+  .dashboard-main-grid { grid-template-columns: 1fr 320px; }
+}
+
+@media (min-width: 1280px) {
+  .dashboard-main-grid { grid-template-columns: 1fr 360px; }
+}
+
+/* ── Animations ─────────────────────────────────────────────── */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in { animation: fade-in 300ms ease both; }
+.animate-slide-up { animation: slide-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ── Donut chart segments ───────────────────────────────────── */
+.donut-segment {
+  transition: stroke-dasharray 800ms cubic-bezier(0.4, 0, 0.2, 1), stroke 200ms ease;
+}
+
 
 :root[data-theme="light"] {
   color-scheme: light;
