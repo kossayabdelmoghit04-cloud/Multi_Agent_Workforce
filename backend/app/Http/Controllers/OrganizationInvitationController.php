@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Notifications\OrganizationInvitationNotification;
+use App\Tenancy\CurrentOrganization;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,8 +23,11 @@ use Illuminate\Support\Str;
 
 class OrganizationInvitationController extends Controller
 {
-    public function index(Organization $organization): AnonymousResourceCollection
-    {
+    public function index(
+        Organization $organization,
+        CurrentOrganization $currentOrganization,
+    ): AnonymousResourceCollection {
+        $organization = $currentOrganization->organization();
         Gate::authorize('viewInvitations', $organization);
 
         return OrganizationInvitationResource::collection(
@@ -37,7 +41,9 @@ class OrganizationInvitationController extends Controller
     public function store(
         StoreOrganizationInvitationRequest $request,
         Organization $organization,
+        CurrentOrganization $currentOrganization,
     ): JsonResponse {
+        $organization = $currentOrganization->organization();
         $email = $request->validated('email');
         $role = OrganizationRole::from($request->validated('role'));
         Gate::authorize('createInvitation', [$organization, $role]);
@@ -78,8 +84,11 @@ class OrganizationInvitationController extends Controller
 
     public function destroy(
         Organization $organization,
+        CurrentOrganization $currentOrganization,
         OrganizationInvitation $invitation,
     ): Response|JsonResponse {
+        $organization = $currentOrganization->organization();
+
         return DB::transaction(function () use ($organization, $invitation) {
             $locked = OrganizationInvitation::query()
                 ->whereKey($invitation->id)

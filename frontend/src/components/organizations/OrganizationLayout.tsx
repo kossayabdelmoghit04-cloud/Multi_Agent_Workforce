@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ThemeToggle } from '../auth/ThemeToggle'
+import { OrganizationSwitcher } from './OrganizationSwitcher'
 
 export function OrganizationLayout({ title, description, action, children }: { title: string; description?: string; action?: ReactNode; children: ReactNode }) {
   return <main className="min-h-screen bg-[var(--color-bg)] px-4 py-8 text-[var(--color-text)] sm:py-12">
@@ -17,6 +18,7 @@ export function OrganizationLayout({ title, description, action, children }: { t
         </div>
         {action}
       </header>
+      <div className="mt-6 max-w-md"><OrganizationSwitcher navigateToOrganization /></div>
       <div className="mt-8">{children}</div>
     </section>
   </main>

@@ -4,6 +4,7 @@ import { ApiError } from '../api/client'
 import { organizationInvitationsApi } from '../api/organizationInvitations'
 import { FormAlert } from '../components/auth/FormAlert'
 import { OrganizationLayout } from '../components/organizations/OrganizationLayout'
+import { useOptionalOrganizations } from '../organizations/OrganizationContext'
 import type { OrganizationInvitation } from '../types/organization'
 
 function formatDate(value: string): string {
@@ -12,6 +13,7 @@ function formatDate(value: string): string {
 
 export function InvitationsPage() {
   const navigate = useNavigate()
+  const organizationContext = useOptionalOrganizations()
   const [invitations, setInvitations] = useState<OrganizationInvitation[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -37,6 +39,7 @@ export function InvitationsPage() {
     try {
       const updated = await organizationInvitationsApi[action](invitation.id)
       setInvitations((current) => current.map((item) => item.id === updated.id ? updated : item))
+      if (action === 'accept') await organizationContext?.refreshOrganizations().catch(() => undefined)
       setSuccess(action === 'accept'
         ? `You joined ${updated.organization.name}.`
         : `Invitation from ${updated.organization.name} declined.`)
