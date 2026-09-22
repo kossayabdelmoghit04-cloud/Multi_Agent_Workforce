@@ -10,6 +10,7 @@ import { OrganizationLayout } from '../../components/organizations/OrganizationL
 import { OrganizationInvitations } from '../../components/organizations/OrganizationInvitations'
 import { OrganizationMembers } from '../../components/organizations/OrganizationMembers'
 import { hasOrganizationPermission, organizationPermissions } from '../../permissions/organizationPermissions'
+import { useOrganizations } from '../../organizations/OrganizationContext'
 import type { Organization } from '../../types/organization'
 
 export function OrganizationDetailsPage() {
@@ -22,17 +23,22 @@ export function OrganizationDetailsPage() {
   const [message, setMessage] = useState((useLocation().state as { message?: string } | null)?.message ?? '')
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { activateOrganization } = useOrganizations()
 
   const load = useCallback(async () => {
     if (!Number.isInteger(id) || id < 1) { setNotFound(true); setLoading(false); return }
     setLoading(true); setError(''); setNotFound(false)
-    try { setOrganization(await organizationsApi.get(id)) }
+    try {
+      const loaded = await organizationsApi.get(id)
+      setOrganization(loaded)
+      activateOrganization(loaded)
+    }
     catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) { navigate('/login', { replace: true }); return }
       if (caught instanceof ApiError && caught.status === 404) setNotFound(true)
       else setError(caught instanceof ApiError ? caught.message : 'Unable to load this organization. Please try again.')
     } finally { setLoading(false) }
-  }, [id, navigate])
+  }, [activateOrganization, id, navigate])
 
   // Loading the route resource is the effect's intended synchronization.
   // oxlint-disable-next-line react/set-state-in-effect
@@ -47,7 +53,7 @@ export function OrganizationDetailsPage() {
     <div className="grid gap-6 md:grid-cols-2">
       <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6"><h2 className="text-lg font-bold">Organization details</h2><dl className="mt-5 space-y-4"><div><dt className="text-sm font-medium text-[var(--color-text-muted)]">Name</dt><dd className="mt-1 text-lg">{organization.name}</dd></div><div><dt className="text-sm font-medium text-[var(--color-text-muted)]">Slug (read only)</dt><dd className="mt-1 break-all font-mono text-[var(--color-primary)]">{organization.slug}</dd></div></dl></section>
       {canRename ? <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6"><h2 className="text-lg font-bold">Rename organization</h2><div className="mt-5 space-y-5"><FormAlert message={message} success /><OrganizationForm key={organization.name} initialName={organization.name} submitLabel="Save name" submittingLabel="Saving..." onSubmit={async (name) => {
-        try { const updated = await organizationsApi.update(organization.id, { name }); setOrganization(updated); setMessage('Organization name updated.') }
+        try { const updated = await organizationsApi.update(organization.id, { name }); setOrganization(updated); activateOrganization(updated); setMessage('Organization name updated.') }
         catch (caught) {
           if (caught instanceof ApiError && caught.status === 401) { navigate('/login', { replace: true }); return }
           if (caught instanceof ApiError && caught.status === 404) { setNotFound(true); return }

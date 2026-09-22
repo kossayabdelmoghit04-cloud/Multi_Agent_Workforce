@@ -6,6 +6,7 @@ use App\Http\Requests\Organization\StoreOrganizationRequest;
 use App\Http\Requests\Organization\UpdateOrganizationRequest;
 use App\Http\Resources\OrganizationResource;
 use App\Models\Organization;
+use App\Tenancy\CurrentOrganization;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -54,15 +55,22 @@ class OrganizationController extends Controller
         abort(500);
     }
 
-    public function show(Organization $organization): OrganizationResource
-    {
+    public function show(
+        Organization $organization,
+        CurrentOrganization $currentOrganization,
+    ): OrganizationResource {
+        $organization = $currentOrganization->organization();
         Gate::authorize('view', $organization);
 
         return new OrganizationResource($organization);
     }
 
-    public function update(UpdateOrganizationRequest $request, Organization $organization): OrganizationResource
-    {
+    public function update(
+        UpdateOrganizationRequest $request,
+        Organization $organization,
+        CurrentOrganization $currentOrganization,
+    ): OrganizationResource {
+        $organization = $currentOrganization->organization();
         Gate::authorize('update', $organization);
         $organization->update($request->validated());
 

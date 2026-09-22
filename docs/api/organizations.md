@@ -2,6 +2,8 @@
 
 Cette API permet à un utilisateur authentifié de créer, lister et consulter ses organisations. Les autorisations sont évaluées selon son rôle dans chaque organisation. Toutes les routes utilisent l’authentification SPA Laravel Sanctum (`auth:sanctum`) et acceptent ou retournent du JSON.
 
+`Organization` est également le tenant applicatif. Pour chaque route `/api/organizations/{organization}/...`, un middleware résout l'organisation, confirme côté serveur que l'utilisateur authentifié en est membre, puis initialise un contexte limité à la requête. Les Policies restent responsables de l'autorisation métier. Aucun `organization_id` envoyé dans un corps ou header ne peut remplacer ces contrôles.
+
 ## Format d’une organisation
 
 ```json
@@ -202,6 +204,8 @@ La notification Laravel indique l’organisation, le rôle, l’expiration et le
 ## Isolation et erreurs HTTP
 
 Chaque autorisation combine l’utilisateur authentifié, l’organisation ciblée, son rôle dans cette organisation et, lorsque nécessaire, le membre ciblé. Un rôle détenu dans une organisation n’accorde aucun droit dans une autre.
+
+La sélection d'organisation active du frontend ne modifie pas le contrat de ces endpoints : l'organisation de la route reste l'unique contexte backend. Une sélection mémorisée devenue inaccessible est absente de `GET /api/organizations` et sera ignorée par le frontend.
 
 - `401 Unauthorized` : session Sanctum absente ou invalide.
 - `403 Forbidden` : l’utilisateur est membre, mais son rôle ou la cible protégée interdit l’action.

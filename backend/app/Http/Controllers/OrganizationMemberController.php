@@ -9,6 +9,7 @@ use App\Http\Requests\Organization\UpdateOrganizationMemberRoleRequest;
 use App\Http\Resources\OrganizationMemberResource;
 use App\Models\Organization;
 use App\Models\User;
+use App\Tenancy\CurrentOrganization;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -17,8 +18,11 @@ use Illuminate\Support\Facades\Gate;
 
 class OrganizationMemberController extends Controller
 {
-    public function index(Organization $organization): AnonymousResourceCollection
-    {
+    public function index(
+        Organization $organization,
+        CurrentOrganization $currentOrganization,
+    ): AnonymousResourceCollection {
+        $organization = $currentOrganization->organization();
         Gate::authorize('viewMembers', $organization);
 
         return OrganizationMemberResource::collection(
@@ -29,7 +33,9 @@ class OrganizationMemberController extends Controller
     public function store(
         StoreOrganizationMemberRequest $request,
         Organization $organization,
+        CurrentOrganization $currentOrganization,
     ): JsonResponse {
+        $organization = $currentOrganization->organization();
         $user = User::findOrFail($request->integer('user_id'));
 
         if ($organization->members()->whereKey($user->id)->exists()) {
@@ -58,8 +64,10 @@ class OrganizationMemberController extends Controller
     public function updateRole(
         UpdateOrganizationMemberRoleRequest $request,
         Organization $organization,
+        CurrentOrganization $currentOrganization,
         User $user,
     ): OrganizationMemberResource|JsonResponse {
+        $organization = $currentOrganization->organization();
         if (! $organization->members()->whereKey($user->id)->exists()) {
             abort(404);
         }
@@ -84,8 +92,10 @@ class OrganizationMemberController extends Controller
     public function destroy(
         DestroyOrganizationMemberRequest $request,
         Organization $organization,
+        CurrentOrganization $currentOrganization,
         User $user,
     ): Response|JsonResponse {
+        $organization = $currentOrganization->organization();
         if (! $organization->members()->whereKey($user->id)->exists()) {
             abort(404);
         }

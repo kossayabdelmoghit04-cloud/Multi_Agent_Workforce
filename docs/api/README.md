@@ -33,3 +33,5 @@ Laravel conserve son format JSON natif de validation :
 ```
 
 Les routes API doivent retourner des réponses JSON, y compris pour les erreurs. La route publique `GET /api/health` sert uniquement au contrôle de disponibilité.
+
+Les ressources rattachées à une organisation utilisent `/api/organizations/{organization}/...`. Le serveur résout et valide systématiquement ce tenant depuis la route ; un identifiant, slug ou header fourni par le frontend ne constitue jamais une autorisation. Voir [l'architecture multi-tenant](../architecture/multi-tenancy.md).

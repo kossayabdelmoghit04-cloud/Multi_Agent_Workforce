@@ -40,15 +40,20 @@ Route::get('/dashboard', fn () => response()->json([
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/organizations', [OrganizationController::class, 'index']);
     Route::post('/organizations', [OrganizationController::class, 'store']);
-    Route::get('/organizations/{organization}', [OrganizationController::class, 'show']);
-    Route::patch('/organizations/{organization}', [OrganizationController::class, 'update']);
-    Route::get('/organizations/{organization}/members', [OrganizationMemberController::class, 'index']);
-    Route::post('/organizations/{organization}/members', [OrganizationMemberController::class, 'store']);
-    Route::patch('/organizations/{organization}/members/{user}/role', [OrganizationMemberController::class, 'updateRole']);
-    Route::delete('/organizations/{organization}/members/{user}', [OrganizationMemberController::class, 'destroy']);
-    Route::get('/organizations/{organization}/invitations', [OrganizationInvitationController::class, 'index']);
-    Route::post('/organizations/{organization}/invitations', [OrganizationInvitationController::class, 'store']);
-    Route::delete('/organizations/{organization}/invitations/{invitation}', [OrganizationInvitationController::class, 'destroy']);
+
+    Route::prefix('/organizations/{organization}')
+        ->middleware('organization.context')
+        ->group(function () {
+            Route::get('/', [OrganizationController::class, 'show']);
+            Route::patch('/', [OrganizationController::class, 'update']);
+            Route::get('/members', [OrganizationMemberController::class, 'index']);
+            Route::post('/members', [OrganizationMemberController::class, 'store']);
+            Route::patch('/members/{user}/role', [OrganizationMemberController::class, 'updateRole']);
+            Route::delete('/members/{user}', [OrganizationMemberController::class, 'destroy']);
+            Route::get('/invitations', [OrganizationInvitationController::class, 'index']);
+            Route::post('/invitations', [OrganizationInvitationController::class, 'store']);
+            Route::delete('/invitations/{invitation}', [OrganizationInvitationController::class, 'destroy']);
+        });
 
     Route::get('/invitations', [OrganizationInvitationController::class, 'received']);
     Route::get('/invitations/{identifier}', [OrganizationInvitationController::class, 'show'])

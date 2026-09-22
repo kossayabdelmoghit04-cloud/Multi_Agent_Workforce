@@ -11,6 +11,7 @@ import { ProtectedRoute } from '../auth/ProtectedRoute'
 import { CreateOrganizationPage } from '../pages/organizations/CreateOrganizationPage'
 import { OrganizationDetailsPage } from '../pages/organizations/OrganizationDetailsPage'
 import { OrganizationsPage } from '../pages/organizations/OrganizationsPage'
+import { OrganizationProvider } from '../organizations/OrganizationProvider'
 import type { Organization, OrganizationRole } from '../types/organization'
 
 vi.mock('../api/organizations', () => ({
@@ -58,11 +59,13 @@ const invitationsApi = vi.mocked(organizationInvitationsApi)
 const ownerAuth: AuthContextValue = { user: owner, isAuthenticated: true, isLoading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(), refreshUser: vi.fn() }
 
 function renderAt(element: React.ReactNode, path: string, auth: AuthContextValue = ownerAuth) {
-  return render(<AuthContext.Provider value={auth}><MemoryRouter initialEntries={[path]}><Routes><Route path="/organizations" element={element} /><Route path="/organizations/new" element={element} /><Route path="/organizations/:organizationId" element={element} /><Route path="/login" element={<p>Login destination</p>} /></Routes></MemoryRouter></AuthContext.Provider>)
+  return render(<AuthContext.Provider value={auth}><MemoryRouter initialEntries={[path]}><OrganizationProvider><Routes><Route path="/organizations" element={element} /><Route path="/organizations/new" element={element} /><Route path="/organizations/:organizationId" element={element} /><Route path="/login" element={<p>Login destination</p>} /></Routes></OrganizationProvider></MemoryRouter></AuthContext.Provider>)
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  window.localStorage.clear()
+  api.list.mockResolvedValue([organization])
   membersApi.list.mockResolvedValue([ownerMember])
   invitationsApi.listForOrganization.mockResolvedValue([])
 })
@@ -73,14 +76,14 @@ describe('organizations list', () => {
     renderAt(<OrganizationsPage />, '/organizations')
     expect(await screen.findByRole('heading', { name: organization.name })).toBeInTheDocument()
     expect(screen.getByText(organization.slug)).toBeInTheDocument()
-    expect(screen.getByText('owner')).toBeInTheDocument()
+    expect(screen.getAllByText('owner')).not.toHaveLength(0)
   })
 
   it('shows an organization where the user is a member', async () => {
     api.list.mockResolvedValue([organizationFor('manager')])
     renderAt(<OrganizationsPage />, '/organizations')
     expect(await screen.findByRole('heading', { name: organization.name })).toBeInTheDocument()
-    expect(screen.getByText('manager')).toBeInTheDocument()
+    expect(screen.getAllByText('manager')).not.toHaveLength(0)
   })
 
   it('shows an explicit empty state', async () => {
@@ -122,7 +125,7 @@ describe('organization creation', () => {
 
   it('creates with only the trimmed name and redirects', async () => {
     api.create.mockResolvedValue(organization)
-    render(<AuthContext.Provider value={ownerAuth}><MemoryRouter initialEntries={['/organizations/new']}><Routes><Route path="/organizations/new" element={<CreateOrganizationPage />} /><Route path="/organizations/:organizationId" element={<p>Created destination</p>} /></Routes></MemoryRouter></AuthContext.Provider>)
+    render(<AuthContext.Provider value={ownerAuth}><MemoryRouter initialEntries={['/organizations/new']}><OrganizationProvider><Routes><Route path="/organizations/new" element={<CreateOrganizationPage />} /><Route path="/organizations/:organizationId" element={<p>Created destination</p>} /></Routes></OrganizationProvider></MemoryRouter></AuthContext.Provider>)
     await userEvent.type(screen.getByLabelText('Organization name'), '  Atlas Digital  ')
     await userEvent.click(screen.getByRole('button', { name: 'Create organization' }))
     expect(await screen.findByText('Created destination')).toBeInTheDocument()
