@@ -21,7 +21,7 @@ const DEFAULT_LANG: Language = 'en';
 interface LanguageContextValue {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: TranslationKey) => string;
+  t: (key: TranslationKey, values?: Record<string, string | number>) => string;
   isRtl: boolean;
 }
 
@@ -34,16 +34,28 @@ function applyDirection(lang: Language): void {
 }
 
 function resolveLanguage(): Language {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === 'en' || stored === 'fr' || stored === 'ar') return stored;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === 'en' || stored === 'fr' || stored === 'ar') return stored;
+  } catch {
+    // Storage can be unavailable; English remains the safe default.
+  }
   return DEFAULT_LANG;
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(resolveLanguage);
+  const [language, setLanguageState] = useState<Language>(() => {
+    const initialLanguage = resolveLanguage();
+    applyDirection(initialLanguage);
+    return initialLanguage;
+  });
 
   const setLanguage = useCallback((lang: Language) => {
-    localStorage.setItem(STORAGE_KEY, lang);
+    try {
+      localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+      // The language still applies to the current document.
+    }
     setLanguageState(lang);
     applyDirection(lang);
   }, []);
@@ -58,10 +70,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
    * Falls back to English if key is missing in target locale.
    */
   const t = useCallback(
-    (key: TranslationKey): string => {
-      const value =
-        translations[language]?.[key] ?? translations[DEFAULT_LANG][key] ?? key;
-      return value;
+    (key: TranslationKey, values?: Record<string, string | number>): string => {
+      const value = translations[language][key] ?? translations[DEFAULT_LANG][key] ?? key;
+      if (!values) return value;
+      return Object.entries(values).reduce(
+        (result, [name, replacement]) => result.replaceAll(`{${name}}`, String(replacement)),
+        value,
+      );
     },
     [language],
   );

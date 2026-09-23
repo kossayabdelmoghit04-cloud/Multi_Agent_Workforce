@@ -1,8 +1,4 @@
-// ─────────────────────────────────────────────────────────────────
-// AppTopbar — Sticky top navigation bar
-// Multi-Agent Workforce Dashboard
-// ─────────────────────────────────────────────────────────────────
-
+import type { RefObject } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { MenuIcon, SearchIcon, BellIcon } from '../common/Icons';
 import { TopbarOrganizationSwitcher } from './TopbarOrganizationSwitcher';
@@ -12,54 +8,70 @@ import { useOptionalOrganizations } from '../../organizations/OrganizationContex
 
 interface AppTopbarProps {
   onMenuClick: () => void;
+  menuButtonRef: RefObject<HTMLButtonElement | null>;
+  menuExpanded: boolean;
 }
 
-export function AppTopbar({ onMenuClick }: AppTopbarProps) {
+export function AppTopbar({ onMenuClick, menuButtonRef, menuExpanded }: AppTopbarProps) {
   const { t } = useLanguage();
   const orgCtx = useOptionalOrganizations();
 
   return (
     <header className="app-topbar" role="banner">
-      {/* ── Hamburger (mobile) ─────────────────────────────── */}
       <button
+        ref={menuButtonRef}
         type="button"
         id="sidebar-toggle-btn"
         className="icon-btn lg:hidden flex-shrink-0"
         aria-label={t('topbar.toggleSidebar')}
+        aria-controls="app-sidebar"
+        aria-expanded={menuExpanded}
         onClick={onMenuClick}
       >
         <MenuIcon size={20} />
       </button>
 
-      {/* ── Organization Switcher ───────────────────────────── */}
       {orgCtx && (
-        <div className="flex-shrink-0">
+        <div className="topbar-organization flex-shrink-0 min-w-0">
           <TopbarOrganizationSwitcher />
         </div>
       )}
 
-      {/* ── Search ──────────────────────────────────────────── */}
-      <div className="flex-1 max-w-sm hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg border border-white/8 bg-white/4 text-sm text-slate-400 cursor-text hover:border-white/15 transition-colors">
+      <button
+        type="button"
+        disabled
+        aria-disabled="true"
+        title={t('topbar.searchUnavailable')}
+        className="topbar-control flex-1 max-w-sm hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg border ui-border ui-surface-disabled text-sm"
+      >
         <SearchIcon size={14} className="flex-shrink-0" />
         <span>{t('topbar.search')}</span>
-      </div>
+        <span className="ms-auto text-xs">{t('common.unavailable')}</span>
+      </button>
 
-      {/* ── Right controls ──────────────────────────────────── */}
-      <div className="flex items-center gap-1 ms-auto">
+      <div className="flex items-center gap-0.5 sm:gap-1 ms-auto flex-shrink-0">
         <LanguageSwitcher />
         <ThemeSwitcher />
         <button
           type="button"
           id="notifications-btn"
           className="icon-btn relative"
-          aria-label="Notifications"
+          disabled
+          aria-disabled="true"
+          aria-label={t('topbar.notificationsUnavailable')}
+          title={t('topbar.notificationsUnavailable')}
         >
           <BellIcon size={18} />
-          {/* Unread indicator */}
-          <span
-            className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-blue-400 border-2 border-[#0f1829]"
-            aria-hidden="true"
-          />
+        </button>
+        <button
+          type="button"
+          disabled
+          aria-disabled="true"
+          aria-label={t('topbar.searchUnavailable')}
+          title={t('topbar.searchUnavailable')}
+          className="icon-btn md:hidden"
+        >
+          <SearchIcon size={18} />
         </button>
       </div>
     </header>

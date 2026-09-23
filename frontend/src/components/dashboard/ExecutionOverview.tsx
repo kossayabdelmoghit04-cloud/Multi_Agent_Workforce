@@ -7,9 +7,10 @@ import { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { mockExecutionMetrics } from '../../mocks/dashboard';
 import { TrendUpIcon } from '../common/Icons';
+import { formatNumber, formatPercent, formatWeekday } from '../../i18n/format';
 
 export function ExecutionOverview() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
 
   const { splineData, donutSegments, successRate, totalExecutions } = mockExecutionMetrics;
@@ -43,7 +44,7 @@ export function ExecutionOverview() {
   const points = splineData.map((d, i) => {
     const x = padX + (i * plotWidth) / (splineData.length - 1);
     const y = padTop + plotHeight - (d.value / maxVal) * plotHeight;
-    return { ...d, x, y };
+    return { ...d, label: formatWeekday(d.date, language), x, y };
   });
 
   // Build smooth bezier curve
@@ -71,10 +72,10 @@ export function ExecutionOverview() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
         <div>
-          <h2 className="text-base font-bold text-white tracking-tight">
+          <h2 className="text-base font-bold ui-text-primary tracking-tight">
             {t('execution.title')}
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs ui-text-secondary mt-0.5">
             {t('execution.subtitle')}
           </p>
         </div>
@@ -82,25 +83,26 @@ export function ExecutionOverview() {
         {/* Highlight Stats Pill */}
         <div className="flex items-center gap-2">
           <div className="px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-xs">
-            <span className="text-slate-400 me-1.5">{t('execution.totalExecutions')}:</span>
-            <span className="font-bold text-blue-400">{totalExecutions}</span>
+            <span className="ui-text-secondary me-1.5">{t('execution.totalExecutions')}:</span>
+            <span className="font-bold text-blue-500">{formatNumber(totalExecutions, language)}</span>
           </div>
           <div className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs flex items-center gap-1 text-emerald-400">
             <TrendUpIcon size={12} strokeWidth={2.5} />
-            <span className="font-bold">{successRate}%</span>
+            <span className="font-bold">{formatPercent(successRate, language)}</span>
           </div>
         </div>
       </div>
 
       {/* Charts Grid: Left Spline + Right Donut */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-center min-w-0">
         {/* Spline Activity Chart (2 cols) */}
         <div className="md:col-span-2 flex flex-col justify-center">
           <div className="relative w-full overflow-hidden">
             <svg
               viewBox={`0 0 ${svgWidth} ${svgHeight}`}
               className="w-full h-auto overflow-visible select-none"
-              aria-label="Daily execution trend chart"
+              role="group"
+              aria-label={t('execution.trendLabel')}
             >
               <defs>
                 <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
@@ -119,7 +121,7 @@ export function ExecutionOverview() {
                 y1={padTop}
                 x2={svgWidth - padX}
                 y2={padTop}
-                stroke="#334155"
+                className="chart-grid-line"
                 strokeDasharray="3 3"
                 strokeOpacity="0.4"
               />
@@ -128,7 +130,7 @@ export function ExecutionOverview() {
                 y1={padTop + plotHeight / 2}
                 x2={svgWidth - padX}
                 y2={padTop + plotHeight / 2}
-                stroke="#334155"
+                className="chart-grid-line"
                 strokeDasharray="3 3"
                 strokeOpacity="0.4"
               />
@@ -137,7 +139,7 @@ export function ExecutionOverview() {
                 y1={svgHeight - padBottom}
                 x2={svgWidth - padX}
                 y2={svgHeight - padBottom}
-                stroke="#334155"
+                className="chart-grid-line"
                 strokeOpacity="0.6"
               />
 
@@ -161,12 +163,16 @@ export function ExecutionOverview() {
                     cx={pt.x}
                     cy={pt.y}
                     r={hoveredDay === i ? 5 : 3.5}
-                    fill="#0f172a"
+                    className="chart-point focus-ring cursor-pointer"
                     stroke="#60a5fa"
                     strokeWidth={hoveredDay === i ? 3 : 2}
-                    className="cursor-pointer"
                     onMouseEnter={() => setHoveredDay(i)}
                     onMouseLeave={() => setHoveredDay(null)}
+                    onFocus={() => setHoveredDay(i)}
+                    onBlur={() => setHoveredDay(null)}
+                    tabIndex={0}
+                    role="img"
+                    aria-label={t('execution.dayValue', { day: pt.label, count: formatNumber(pt.value, language) })}
                   />
 
                   {/* Day Label */}
@@ -174,8 +180,8 @@ export function ExecutionOverview() {
                     x={pt.x}
                     y={svgHeight - 8}
                     textAnchor="middle"
-                    fill={hoveredDay === i ? '#ffffff' : '#94a3b8'}
-                    fontSize="11"
+                    fill={hoveredDay === i ? 'var(--color-text)' : 'var(--color-text-muted)'}
+                    fontSize="12"
                     fontWeight={hoveredDay === i ? '600' : '400'}
                   >
                     {pt.label}
@@ -187,13 +193,13 @@ export function ExecutionOverview() {
             {/* Hover Tooltip Floating Pill */}
             {hoveredDay !== null && (
               <div
-                className="absolute -top-1 pointer-events-none px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[11px] font-semibold text-white shadow-lg animate-fade-in"
+                className="absolute -top-1 pointer-events-none px-2 py-0.5 rounded chart-tooltip border text-xs font-semibold shadow-lg animate-fade-in"
                 style={{
                   left: `${(points[hoveredDay].x / svgWidth) * 100}%`,
                   transform: 'translateX(-50%)',
                 }}
               >
-                {points[hoveredDay].value} tasks
+                {t('execution.taskCount', { count: formatNumber(points[hoveredDay].value, language) })}
               </div>
             )}
           </div>
@@ -205,14 +211,15 @@ export function ExecutionOverview() {
             <svg
               className="w-full h-full -rotate-90 transform"
               viewBox="0 0 110 110"
-              aria-label="Task completion breakdown donut chart"
+              role="img"
+              aria-label={t('execution.donutLabel')}
             >
               <circle
                 cx="55"
                 cy="55"
                 r={radius}
                 fill="transparent"
-                stroke="#1e293b"
+                className="chart-track"
                 strokeWidth="11"
               />
               {segmentsWithOffsets.map((segment) => (
@@ -234,25 +241,25 @@ export function ExecutionOverview() {
 
             {/* Center Label */}
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="text-xl font-extrabold text-white tracking-tight">
-                {successRate}%
+              <span className="text-xl font-extrabold ui-text-primary tracking-tight">
+                {formatPercent(successRate, language)}
               </span>
-              <span className="text-[10px] text-slate-400 font-medium">
+              <span className="text-xs ui-text-secondary font-medium">
                 {t('execution.successRate')}
               </span>
             </div>
           </div>
 
           {/* Donut Legend */}
-          <div className="flex items-center justify-center gap-3 mt-4 text-[11px]">
+          <div className="flex flex-wrap items-center justify-center gap-3 mt-4 text-xs">
             {donutSegments.map((seg) => (
               <div key={seg.label} className="flex items-center gap-1.5">
                 <span
                   className="w-2 h-2 rounded-full"
                   style={{ backgroundColor: seg.color }}
                 />
-                <span className="text-slate-400">{getDonutLabel(seg.label)}</span>
-                <span className="font-semibold text-slate-200">{seg.value}%</span>
+                <span className="ui-text-secondary">{getDonutLabel(seg.label)}</span>
+                <span className="font-semibold ui-text-primary">{formatPercent(seg.value, language)}</span>
               </div>
             ))}
           </div>

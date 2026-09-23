@@ -4,9 +4,9 @@
 //         QuickActions (RBAC)
 // ─────────────────────────────────────────────────────────────────
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextValue } from '../auth/AuthContext'
 import { OrganizationContext, type OrganizationContextValue } from '../organizations/OrganizationContext'
@@ -17,6 +17,15 @@ import { LanguageSwitcher } from '../components/layout/LanguageSwitcher'
 import { TeamMembersCard } from '../components/dashboard/TeamMembersCard'
 import { PendingInvitationsCard } from '../components/dashboard/PendingInvitationsCard'
 import { QuickActions } from '../components/dashboard/QuickActions'
+import { DashboardKpis } from '../components/dashboard/DashboardKpis'
+import { DashboardFooter } from '../components/dashboard/DashboardFooter'
+import { DashboardHeader } from '../components/dashboard/DashboardHeader'
+import { NotificationsPanel } from '../components/dashboard/NotificationsPanel'
+import { ExecutionOverview } from '../components/dashboard/ExecutionOverview'
+import { AgentOrchestration } from '../components/dashboard/AgentOrchestration'
+import { ThemeSwitcher } from '../components/layout/ThemeSwitcher'
+import { AppLayout } from '../components/layout/AppLayout'
+import { translations } from '../i18n/translations'
 import type { Organization, OrganizationRole } from '../types/organization'
 
 // ─── API mocks ───────────────────────────────────────────────────
@@ -98,17 +107,43 @@ function renderWithProviders(
   )
 }
 
+function renderAppLayout() {
+  const orgValue: OrganizationContextValue = {
+    organizations: [ownerOrg], currentOrganization: ownerOrg, isLoading: false, error: null,
+    selectOrganization: vi.fn().mockReturnValue(true), activateOrganization: vi.fn(),
+    refreshOrganizations: vi.fn().mockResolvedValue([ownerOrg]),
+  }
+  return render(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <AuthContext.Provider value={ownerAuth}>
+        <OrganizationContext.Provider value={orgValue}>
+          <LanguageProvider>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route path="/dashboard" element={<p>Dashboard content</p>} />
+              </Route>
+            </Routes>
+          </LanguageProvider>
+        </OrganizationContext.Provider>
+      </AuthContext.Provider>
+    </MemoryRouter>,
+  )
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   window.localStorage.clear()
   document.documentElement.dir = 'ltr'
   document.documentElement.lang = 'en'
+  document.documentElement.removeAttribute('data-theme')
 })
 
 afterEach(() => {
   window.localStorage.clear()
   document.documentElement.dir = 'ltr'
   document.documentElement.lang = 'en'
+  document.documentElement.removeAttribute('data-theme')
+  vi.unstubAllGlobals()
 })
 
 // ─────────────────────────────────────────────────────────────────
@@ -152,6 +187,114 @@ describe('LanguageSwitcher', () => {
     await user.click(screen.getByRole('button', { name: /language/i }))
     await user.click(screen.getByText('العربية'))
     expect(document.documentElement.dir).toBe('rtl')
+    expect(document.documentElement.lang).toBe('ar')
+  })
+
+  it('returns to dir=ltr for French and English', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('maw-lang', 'ar')
+    render(<MemoryRouter><LanguageProvider><LanguageSwitcher /></LanguageProvider></MemoryRouter>)
+    expect(document.documentElement.dir).toBe('rtl')
+    await user.click(screen.getByRole('button', { name: /اللغة/i }))
+    await user.click(screen.getByText('Français'))
+    expect(document.documentElement.dir).toBe('ltr')
+    expect(document.documentElement.lang).toBe('fr')
+    await user.click(screen.getByRole('button', { name: /langue/i }))
+    await user.click(screen.getByText('English'))
+    expect(document.documentElement.dir).toBe('ltr')
+    expect(document.documentElement.lang).toBe('en')
+  })
+})
+
+describe('theme and semantic dashboard surfaces', () => {
+  it('loads the stored light theme and toggles dark and light', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('maw-theme', 'light')
+    render(<MemoryRouter><LanguageProvider><ThemeSwitcher /></LanguageProvider></MemoryRouter>)
+    expect(document.documentElement.dataset.theme).toBe('light')
+    await user.click(screen.getByRole('button', { name: /switch to dark mode/i }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    await user.click(screen.getByRole('button', { name: /switch to light mode/i }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  it('keeps critical dashboard components free of regression-prone dark-only utilities', () => {
+    const { container } = renderWithProviders(<>
+      <DashboardHeader /><QuickActions /><NotificationsPanel /><ExecutionOverview /><DashboardFooter />
+    </>)
+    expect(container.querySelector('.text-white, .bg-slate-900, .border-slate-800')).toBeNull()
+    expect(container.querySelector('.ui-text-primary')).toBeInTheDocument()
+  })
+})
+
+describe('complete dashboard localization', () => {
+  it('defines every UI key in EN, FR and AR', () => {
+    const englishKeys = Object.keys(translations.en).sort()
+    expect(Object.keys(translations.fr).sort()).toEqual(englishKeys)
+    expect(Object.keys(translations.ar).sort()).toEqual(englishKeys)
+  })
+
+  it('keeps the orchestration workflow graph LTR in Arabic', () => {
+    window.localStorage.setItem('maw-lang', 'ar')
+    const { container } = renderWithProviders(<AgentOrchestration />)
+    expect(document.documentElement.dir).toBe('rtl')
+    expect(container.querySelector('.orchestration-ltr')).toHaveAttribute('dir', 'ltr')
+    expect(screen.getByText('المنسق')).toBeInTheDocument()
+  })
+
+  it('renders the current year and localized operational status', () => {
+    renderWithProviders(<DashboardFooter />)
+    expect(screen.getByText(new RegExp(String(new Date().getFullYear())))).toBeInTheDocument()
+    expect(screen.getByText('Systems Operational')).toBeInTheDocument()
+  })
+})
+
+describe('Members KPI error state', () => {
+  it('does not report zero on API failure and supports retry', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    membersApi.list.mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce([])
+    renderWithProviders(<DashboardKpis />)
+    const alert = await screen.findByRole('alert')
+    const card = alert.closest('.card') as HTMLElement
+    expect(card).toHaveTextContent('—')
+    expect(card).not.toHaveTextContent(/^0$/)
+    await userEvent.click(within(card).getByRole('button', { name: /retry/i }))
+    expect(await screen.findByText('0')).toBeInTheDocument()
+    expect(screen.queryByText('Team members unavailable')).not.toBeInTheDocument()
+    consoleSpy.mockRestore()
+  })
+})
+
+describe('mobile sidebar accessibility', () => {
+  function useMobileViewport() {
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('max-width'), media: query, onchange: null,
+      addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+    })))
+  }
+
+  it('removes the closed sidebar from focus navigation', () => {
+    useMobileViewport()
+    renderAppLayout()
+    const sidebar = document.getElementById('app-sidebar')!
+    expect(sidebar).toHaveAttribute('aria-hidden', 'true')
+    expect(sidebar).toHaveAttribute('inert')
+  })
+
+  it('focuses the open sidebar, closes on Escape and restores menu focus', async () => {
+    useMobileViewport()
+    const user = userEvent.setup()
+    renderAppLayout()
+    const menuButton = screen.getByRole('button', { name: 'Open menu' })
+    await user.click(menuButton)
+    const sidebar = document.getElementById('app-sidebar')!
+    expect(sidebar).not.toHaveAttribute('aria-hidden')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close menu' })).toHaveFocus())
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(menuButton).toHaveFocus())
+    expect(sidebar).toHaveAttribute('aria-hidden', 'true')
+    expect(sidebar).toHaveAttribute('inert')
   })
 })
 

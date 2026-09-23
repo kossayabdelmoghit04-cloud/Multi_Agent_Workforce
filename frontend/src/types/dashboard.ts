@@ -21,10 +21,10 @@ export type NodeStatus = 'active' | 'idle' | 'error' | 'queued';
 
 export interface OrchestrationNode {
   id: string;
-  label: string;
+  labelKey: string;
   type: 'orchestrator' | 'agent' | 'output';
   status: NodeStatus;
-  subtitle?: string;
+  subtitleKey?: string;
 }
 
 export interface OrchestrationEdge {
@@ -41,7 +41,7 @@ export interface OrchestrationFlow {
 
 // ─── Execution Metrics ───────────────────────────────────────────
 export interface SplineDataPoint {
-  label: string;
+  date: string;
   value: number;
 }
 
@@ -64,9 +64,9 @@ export type NotificationType = 'success' | 'warning' | 'info' | 'error';
 export interface NotificationItem {
   id: string;
   type: NotificationType;
-  title: string;
-  body: string;
-  time: string;           // relative time string, e.g. "2m ago"
+  titleKey: string;
+  bodyKey: string;
+  minutesAgo: number;
   read: boolean;
 }
 
@@ -75,11 +75,11 @@ export type TaskStatus = 'completed' | 'running' | 'failed' | 'pending' | 'queue
 
 export interface RecentTask {
   id: string;
-  name: string;
-  agent: string;
+  nameKey: string;
+  agentKey: string;
   status: TaskStatus;
-  duration: string;       // e.g. "1m 23s"
-  startedAt: string;      // relative time string
+  durationSeconds: number | null;
+  startedMinutesAgo: number | null;
 }
 
 // ─── KPI Summary ─────────────────────────────────────────────────
