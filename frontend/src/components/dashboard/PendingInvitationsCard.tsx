@@ -12,21 +12,10 @@ import { organizationInvitationsApi } from '../../api/organizationInvitations';
 import type { OrganizationInvitation } from '../../types/organization';
 import { InvitationsSkeleton } from '../common/Skeleton';
 import { InvitationIcon, RefreshIcon, ClockIcon } from '../common/Icons';
-
-function formatExpiresAt(dateString: string): string {
-  try {
-    const d = new Date(dateString);
-    return d.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-    });
-  } catch {
-    return dateString;
-  }
-}
+import { formatNumber, formatShortDate } from '../../i18n/format';
 
 export function PendingInvitationsCard() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { currentOrganization } = useOrganizations();
 
   const [invitations, setInvitations] = useState<OrganizationInvitation[]>([]);
@@ -65,15 +54,15 @@ export function PendingInvitationsCard() {
   return (
     <div className="card p-5 animate-slide-up flex flex-col justify-between">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800/80 mb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b ui-border mb-4">
         <div className="flex items-center gap-2">
-          <InvitationIcon size={18} className="text-slate-400" />
-          <h2 className="text-base font-bold text-white tracking-tight">
+          <InvitationIcon size={18} className="ui-text-muted" />
+          <h2 className="text-base font-bold ui-text-primary tracking-tight">
             {t('invitations.title')}
           </h2>
           {!loading && invitations.length > 0 && (
-            <span className="text-xs text-slate-500 font-medium">
-              ({invitations.length})
+            <span className="text-xs ui-text-muted font-medium">
+              ({formatNumber(invitations.length, language)})
             </span>
           )}
         </div>
@@ -84,9 +73,9 @@ export function PendingInvitationsCard() {
           disabled
           aria-disabled="true"
           title={t('invitations.resendAllTooltip')}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900/40 text-xs font-semibold text-slate-500 opacity-60 cursor-not-allowed transition-all"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border ui-border ui-surface-disabled text-xs font-semibold opacity-70 cursor-not-allowed transition-all"
         >
-          <RefreshIcon size={13} className="text-slate-500" />
+          <RefreshIcon size={13} />
           {t('invitations.resendAll')}
         </button>
       </div>
@@ -100,21 +89,21 @@ export function PendingInvitationsCard() {
           <button
             type="button"
             onClick={fetchInvitations}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium text-slate-200 hover:bg-slate-700 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg ui-surface-soft text-xs font-medium ui-text-primary ui-hover transition-colors"
           >
             <RefreshIcon size={14} />
-            Retry
+            {t('common.retry')}
           </button>
         </div>
       ) : invitations.length === 0 ? (
-        <div className="py-6 text-center text-xs text-slate-500">
+        <div className="py-6 text-center text-xs ui-text-muted">
           {t('invitations.empty')}
         </div>
       ) : (
         <div className="overflow-x-auto -mx-5 px-5">
           <table className="w-full text-start text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400 font-medium">
+              <tr className="border-b ui-border ui-text-muted font-medium">
                 <th className="pb-2.5 text-start font-semibold">
                   {t('invitations.email')}
                 </th>
@@ -129,27 +118,27 @@ export function PendingInvitationsCard() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="ui-divider divide-y">
               {invitations.map((inv) => (
                 <tr
                   key={inv.id}
-                  className="hover:bg-slate-800/30 transition-colors group"
+                  className="ui-hover transition-colors group"
                 >
-                  <td className="py-3 text-white font-medium group-hover:text-blue-400 transition-colors">
+                  <td className="py-3 ui-text-primary font-medium transition-colors">
                     {inv.email}
                   </td>
                   <td className="py-3">
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20 capitalize">
-                      {inv.role}
+                    <span className={`role-badge role-badge--${inv.role}`}>
+                      {t(`team.role.${inv.role}`)}
                     </span>
                   </td>
-                  <td className="py-3 text-slate-400 hidden md:table-cell">
+                  <td className="py-3 ui-text-secondary hidden md:table-cell">
                     {inv.invited_by?.name ?? '—'}
                   </td>
-                  <td className="py-3 text-slate-400 text-end">
+                  <td className="py-3 ui-text-secondary text-end">
                     <span className="inline-flex items-center gap-1 justify-end">
-                      <ClockIcon size={12} className="text-slate-500" />
-                      {formatExpiresAt(inv.expires_at)}
+                      <ClockIcon size={12} className="ui-text-muted" />
+                      {formatShortDate(inv.expires_at, language)}
                     </span>
                   </td>
                 </tr>

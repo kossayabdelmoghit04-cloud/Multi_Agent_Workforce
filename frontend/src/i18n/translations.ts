@@ -1,14 +1,6 @@
-// ─────────────────────────────────────────────────────────────────
-// i18n — Translations Dictionary
-// Multi-Agent Workforce
-// Supported locales: en (base), fr, ar
-// Fallback rule: any missing key returns the English value.
-// ─────────────────────────────────────────────────────────────────
-
 export type Language = 'en' | 'fr' | 'ar';
 
 const en = {
-  // ── Nav / Sidebar ─────────────────────────────────────────────
   'nav.dashboard': 'Dashboard',
   'nav.agents': 'Agents',
   'nav.workflows': 'Workflows',
@@ -17,28 +9,47 @@ const en = {
   'nav.settings': 'Settings',
   'nav.invitations': 'Invitations',
   'nav.organizations': 'Organizations',
+  'sidebar.organization': 'Organization',
+  'sidebar.overview': 'Overview',
+  'sidebar.management': 'Management',
+  'sidebar.comingSoon': 'Soon',
+  'sidebar.comingSoonTitle': 'Coming soon',
+  'sidebar.mainNavigation': 'Main navigation',
+  'sidebar.close': 'Close menu',
+  'sidebar.signOut': 'Sign out',
+  'sidebar.unknownUser': 'Unknown user',
 
-  // ── Dashboard Header ──────────────────────────────────────────
+  'dashboard.label': 'Dashboard',
   'dashboard.greeting.morning': 'Good morning',
   'dashboard.greeting.afternoon': 'Good afternoon',
   'dashboard.greeting.evening': 'Good evening',
-  'dashboard.subtitle': 'Here\'s what\'s happening with your AI workforce today.',
+  'dashboard.subtitle': "Here's what's happening with your AI workforce today.",
 
-  // ── KPI Cards ─────────────────────────────────────────────────
   'kpi.activeAgents': 'Active Agents',
   'kpi.workflows': 'Workflows',
   'kpi.tasks': 'Tasks Today',
   'kpi.teamMembers': 'Team Members',
+  'kpi.membersUnavailable': 'Team members unavailable',
 
-  // ── Agent Orchestration ───────────────────────────────────────
   'orchestration.title': 'Agent Orchestration',
   'orchestration.subtitle': 'Live workflow topology',
+  'orchestration.diagramLabel': 'Agent orchestration topology: Orchestrator to agents to final output',
   'orchestration.status.active': 'Active',
   'orchestration.status.idle': 'Idle',
   'orchestration.status.error': 'Error',
   'orchestration.status.queued': 'Queued',
+  'orchestration.node.orchestrator': 'Orchestrator',
+  'orchestration.node.orchestratorSubtitle': 'Main controller',
+  'orchestration.node.research': 'Research Agent',
+  'orchestration.node.researchSubtitle': 'Web scraping and data',
+  'orchestration.node.writer': 'Writer Agent',
+  'orchestration.node.writerSubtitle': 'Content generation',
+  'orchestration.node.reviewer': 'Review Agent',
+  'orchestration.node.reviewerSubtitle': 'Quality validation',
+  'orchestration.node.output': 'Final Output',
+  'orchestration.node.outputSubtitle': 'Final delivery',
+  'orchestration.selectNode': 'Show details for {name}',
 
-  // ── Execution Overview ────────────────────────────────────────
   'execution.title': 'Execution Overview',
   'execution.subtitle': 'Last 7 days',
   'execution.successRate': 'Success Rate',
@@ -46,25 +57,36 @@ const en = {
   'execution.completed': 'Completed',
   'execution.failed': 'Failed',
   'execution.pending': 'Pending',
+  'execution.trendLabel': 'Daily execution trend chart',
+  'execution.donutLabel': 'Task completion breakdown donut chart',
+  'execution.dayValue': '{day}: {count} tasks',
+  'execution.taskCount': '{count} tasks',
 
-  // ── Notifications ─────────────────────────────────────────────
   'notifications.title': 'Notifications',
-  'notifications.viewAll': 'View all',
   'notifications.markAllRead': 'Mark all read',
   'notifications.empty': 'No new notifications',
+  'notifications.unread': 'Unread',
+  'notifications.toggleRead': 'Toggle read status for {title}',
+  'notifications.mock.workflowCompletedTitle': 'Workflow completed',
+  'notifications.mock.workflowCompletedBody': 'Content pipeline ran successfully.',
+  'notifications.mock.latencyTitle': 'Agent latency spike',
+  'notifications.mock.latencyBody': 'Research Agent response time exceeded the threshold.',
+  'notifications.mock.taskFailedTitle': 'Task failed',
+  'notifications.mock.taskFailedBody': 'SEO audit task failed due to an API rate limit.',
+  'notifications.mock.agentAvailableTitle': 'New agent available',
+  'notifications.mock.agentAvailableBody': 'Analytics Agent is ready for deployment.',
 
-  // ── Quick Actions ─────────────────────────────────────────────
   'quickActions.title': 'Quick Actions',
   'quickActions.createAgent': 'Create Agent',
   'quickActions.newWorkflow': 'New Workflow',
   'quickActions.createTask': 'Create Task',
   'quickActions.inviteMember': 'Invite Member',
   'quickActions.comingSoon': 'Coming soon',
-  'quickActions.notAvailable': 'Action not available in current release',
+  'quickActions.notAvailable': 'Action not available in the current release',
+  'quickActions.noInvitePermission': 'You do not have permission to invite members',
+  'quickActions.active': 'Active',
 
-  // ── Recent Tasks ──────────────────────────────────────────────
   'tasks.title': 'Recent Tasks',
-  'tasks.viewAll': 'View all',
   'tasks.name': 'Task',
   'tasks.agent': 'Agent',
   'tasks.status': 'Status',
@@ -76,8 +98,15 @@ const en = {
   'tasks.status.failed': 'Failed',
   'tasks.status.pending': 'Pending',
   'tasks.status.queued': 'Queued',
+  'tasks.mock.seoAudit': 'SEO Content Audit',
+  'tasks.mock.blogPost': 'Blog Post Generation',
+  'tasks.mock.competitorAnalysis': 'Competitor Analysis',
+  'tasks.mock.socialCopy': 'Social Media Copy',
+  'tasks.mock.qualityReview': 'Quality Review',
+  'tasks.mock.researchAgent': 'Research Agent',
+  'tasks.mock.writerAgent': 'Writer Agent',
+  'tasks.mock.reviewAgent': 'Review Agent',
 
-  // ── Team Members ──────────────────────────────────────────────
   'team.title': 'Team Members',
   'team.viewAll': 'View all',
   'team.empty': 'No members found in this organization.',
@@ -87,42 +116,53 @@ const en = {
   'team.role.manager': 'Manager',
   'team.role.employee': 'Employee',
 
-  // ── Pending Invitations ───────────────────────────────────────
   'invitations.title': 'Pending Invitations',
   'invitations.empty': 'No pending invitations for this organization.',
   'invitations.error': 'Could not load invitations.',
   'invitations.resendAll': 'Resend All',
-  'invitations.resendAllTooltip': 'Action not available in current release',
+  'invitations.resendAllTooltip': 'Action not available in the current release',
   'invitations.email': 'Email',
   'invitations.role': 'Role',
   'invitations.sentBy': 'Sent by',
   'invitations.expiresAt': 'Expires',
 
-  // ── Topbar ───────────────────────────────────────────────────
-  'topbar.search': 'Search…',
-  'topbar.toggleSidebar': 'Toggle sidebar',
-  'topbar.openMenu': 'Open menu',
+  'topbar.search': 'Search',
+  'topbar.searchUnavailable': 'Search is not available in the current release',
+  'topbar.toggleSidebar': 'Open menu',
+  'topbar.notifications': 'Notifications',
+  'topbar.notificationsUnavailable': 'Notifications center is not available in the current release',
+  'organization.select': 'Select organization',
+  'organization.switch': 'Switch organization',
 
-  // ── Language Switcher ─────────────────────────────────────────
+  'language.current': 'Language: {language}',
+  'language.select': 'Select language',
+  'language.label': 'Language',
   'lang.en': 'English',
   'lang.fr': 'Français',
   'lang.ar': 'العربية',
 
-  // ── Theme ─────────────────────────────────────────────────────
   'theme.light': 'Light mode',
   'theme.dark': 'Dark mode',
+  'theme.switchToLight': 'Switch to light mode',
+  'theme.switchToDark': 'Switch to dark mode',
 
-  // ── Footer ────────────────────────────────────────────────────
-  'footer.copyright': '© 2025 Multi-Agent Workforce. All rights reserved.',
+  'common.retry': 'Retry',
+  'common.loading': 'Loading…',
+  'common.loadingKpi': 'Loading KPI',
+  'common.loadingRow': 'Loading row',
+  'common.loadingTeam': 'Loading team members',
+  'common.loadingInvitations': 'Loading invitations',
+  'common.loadingNotifications': 'Loading notifications',
+  'common.unavailable': 'Unavailable',
+  'footer.copyright': '© {year} Multi-Agent Workforce. All rights reserved.',
+  'footer.systemsOperational': 'Systems Operational',
   'footer.version': 'Version',
 } as const;
 
-type BaseTranslations = typeof en;
-export type TranslationKey = keyof BaseTranslations;
-type PartialTranslations = Partial<Record<TranslationKey, string>>;
+export type TranslationKey = keyof typeof en;
+type CompleteTranslations = Record<TranslationKey, string>;
 
-const fr: PartialTranslations = {
-  // Nav
+const fr: CompleteTranslations = {
   'nav.dashboard': 'Tableau de bord',
   'nav.agents': 'Agents',
   'nav.workflows': 'Workflows',
@@ -131,86 +171,144 @@ const fr: PartialTranslations = {
   'nav.settings': 'Paramètres',
   'nav.invitations': 'Invitations',
   'nav.organizations': 'Organisations',
-
-  // Header
+  'sidebar.organization': 'Organisation',
+  'sidebar.overview': 'Vue d’ensemble',
+  'sidebar.management': 'Gestion',
+  'sidebar.comingSoon': 'Bientôt',
+  'sidebar.comingSoonTitle': 'Bientôt disponible',
+  'sidebar.mainNavigation': 'Navigation principale',
+  'sidebar.close': 'Fermer le menu',
+  'sidebar.signOut': 'Se déconnecter',
+  'sidebar.unknownUser': 'Utilisateur inconnu',
+  'dashboard.label': 'Tableau de bord',
   'dashboard.greeting.morning': 'Bonjour',
   'dashboard.greeting.afternoon': 'Bon après-midi',
   'dashboard.greeting.evening': 'Bonsoir',
-  'dashboard.subtitle': 'Voici ce qui se passe avec votre IA aujourd\'hui.',
-
-  // KPIs
+  'dashboard.subtitle': 'Voici l’activité de votre équipe d’IA aujourd’hui.',
   'kpi.activeAgents': 'Agents actifs',
   'kpi.workflows': 'Workflows',
-  'kpi.tasks': 'Tâches aujourd\'hui',
+  'kpi.tasks': 'Tâches aujourd’hui',
   'kpi.teamMembers': 'Membres',
-
-  // Orchestration
+  'kpi.membersUnavailable': 'Membres indisponibles',
   'orchestration.title': 'Orchestration des agents',
-  'orchestration.subtitle': 'Topologie en temps réel',
+  'orchestration.subtitle': 'Topologie du workflow en direct',
+  'orchestration.diagramLabel': 'Topologie d’orchestration : orchestrateur, agents, puis résultat final',
   'orchestration.status.active': 'Actif',
   'orchestration.status.idle': 'Inactif',
   'orchestration.status.error': 'Erreur',
   'orchestration.status.queued': 'En attente',
-
-  // Execution
-  'execution.title': 'Vue d\'exécution',
+  'orchestration.node.orchestrator': 'Orchestrateur',
+  'orchestration.node.orchestratorSubtitle': 'Contrôleur principal',
+  'orchestration.node.research': 'Agent de recherche',
+  'orchestration.node.researchSubtitle': 'Collecte web et données',
+  'orchestration.node.writer': 'Agent rédacteur',
+  'orchestration.node.writerSubtitle': 'Génération de contenu',
+  'orchestration.node.reviewer': 'Agent de révision',
+  'orchestration.node.reviewerSubtitle': 'Validation qualité',
+  'orchestration.node.output': 'Résultat final',
+  'orchestration.node.outputSubtitle': 'Livraison finale',
+  'orchestration.selectNode': 'Afficher les détails de {name}',
+  'execution.title': 'Vue d’exécution',
   'execution.subtitle': '7 derniers jours',
-  'execution.successRate': 'Taux de succès',
-  'execution.totalExecutions': 'Total',
-  'execution.completed': 'Réussis',
-  'execution.failed': 'Échoués',
+  'execution.successRate': 'Taux de réussite',
+  'execution.totalExecutions': 'Total des exécutions',
+  'execution.completed': 'Terminées',
+  'execution.failed': 'Échouées',
   'execution.pending': 'En attente',
-
-  // Notifications
+  'execution.trendLabel': 'Graphique de tendance quotidienne des exécutions',
+  'execution.donutLabel': 'Répartition circulaire de l’état des tâches',
+  'execution.dayValue': '{day} : {count} tâches',
+  'execution.taskCount': '{count} tâches',
   'notifications.title': 'Notifications',
-  'notifications.viewAll': 'Tout voir',
   'notifications.markAllRead': 'Tout marquer comme lu',
   'notifications.empty': 'Aucune nouvelle notification',
-
-  // Quick Actions
+  'notifications.unread': 'Non lue',
+  'notifications.toggleRead': 'Changer l’état de lecture de {title}',
+  'notifications.mock.workflowCompletedTitle': 'Workflow terminé',
+  'notifications.mock.workflowCompletedBody': 'Le pipeline de contenu s’est exécuté correctement.',
+  'notifications.mock.latencyTitle': 'Pic de latence d’un agent',
+  'notifications.mock.latencyBody': 'Le temps de réponse de l’agent de recherche a dépassé le seuil.',
+  'notifications.mock.taskFailedTitle': 'Échec de la tâche',
+  'notifications.mock.taskFailedBody': 'L’audit SEO a échoué à cause d’une limite de l’API.',
+  'notifications.mock.agentAvailableTitle': 'Nouvel agent disponible',
+  'notifications.mock.agentAvailableBody': 'L’agent Analytics est prêt à être déployé.',
   'quickActions.title': 'Actions rapides',
   'quickActions.createAgent': 'Créer un agent',
   'quickActions.newWorkflow': 'Nouveau workflow',
   'quickActions.createTask': 'Créer une tâche',
   'quickActions.inviteMember': 'Inviter un membre',
   'quickActions.comingSoon': 'Bientôt disponible',
-
-  // Tasks
+  'quickActions.notAvailable': 'Action indisponible dans la version actuelle',
+  'quickActions.noInvitePermission': 'Vous n’avez pas la permission d’inviter des membres',
+  'quickActions.active': 'Actif',
   'tasks.title': 'Tâches récentes',
-  'tasks.viewAll': 'Tout voir',
+  'tasks.name': 'Tâche',
+  'tasks.agent': 'Agent',
+  'tasks.status': 'État',
+  'tasks.duration': 'Durée',
+  'tasks.started': 'Démarrage',
   'tasks.empty': 'Aucune tâche récente',
   'tasks.status.completed': 'Terminée',
   'tasks.status.running': 'En cours',
   'tasks.status.failed': 'Échouée',
   'tasks.status.pending': 'En attente',
   'tasks.status.queued': 'Planifiée',
-
-  // Team
-  'team.title': 'Membres de l\'équipe',
+  'tasks.mock.seoAudit': 'Audit de contenu SEO',
+  'tasks.mock.blogPost': 'Génération d’un article',
+  'tasks.mock.competitorAnalysis': 'Analyse des concurrents',
+  'tasks.mock.socialCopy': 'Texte pour réseaux sociaux',
+  'tasks.mock.qualityReview': 'Révision qualité',
+  'tasks.mock.researchAgent': 'Agent de recherche',
+  'tasks.mock.writerAgent': 'Agent rédacteur',
+  'tasks.mock.reviewAgent': 'Agent de révision',
+  'team.title': 'Membres de l’équipe',
   'team.viewAll': 'Tout voir',
   'team.empty': 'Aucun membre trouvé dans cette organisation.',
   'team.error': 'Impossible de charger les membres.',
-
-  // Invitations
+  'team.role.owner': 'Propriétaire',
+  'team.role.admin': 'Admin',
+  'team.role.manager': 'Responsable',
+  'team.role.employee': 'Employé',
   'invitations.title': 'Invitations en attente',
-  'invitations.empty': 'Aucune invitation en attente.',
+  'invitations.empty': 'Aucune invitation en attente pour cette organisation.',
   'invitations.error': 'Impossible de charger les invitations.',
   'invitations.resendAll': 'Tout renvoyer',
-
-  // Topbar
-  'topbar.search': 'Rechercher…',
-
-  // Lang
+  'invitations.resendAllTooltip': 'Action indisponible dans la version actuelle',
+  'invitations.email': 'E-mail',
+  'invitations.role': 'Rôle',
+  'invitations.sentBy': 'Envoyée par',
+  'invitations.expiresAt': 'Expiration',
+  'topbar.search': 'Rechercher',
+  'topbar.searchUnavailable': 'La recherche est indisponible dans la version actuelle',
+  'topbar.toggleSidebar': 'Ouvrir le menu',
+  'topbar.notifications': 'Notifications',
+  'topbar.notificationsUnavailable': 'Le centre de notifications est indisponible dans la version actuelle',
+  'organization.select': 'Sélectionner une organisation',
+  'organization.switch': 'Changer d’organisation',
+  'language.current': 'Langue : {language}',
+  'language.select': 'Sélectionner une langue',
+  'language.label': 'Langue',
   'lang.en': 'English',
   'lang.fr': 'Français',
   'lang.ar': 'العربية',
-
-  // Footer
-  'footer.copyright': '© 2025 Multi-Agent Workforce. Tous droits réservés.',
+  'theme.light': 'Mode clair',
+  'theme.dark': 'Mode sombre',
+  'theme.switchToLight': 'Passer au mode clair',
+  'theme.switchToDark': 'Passer au mode sombre',
+  'common.retry': 'Réessayer',
+  'common.loading': 'Chargement…',
+  'common.loadingKpi': 'Chargement de l’indicateur',
+  'common.loadingRow': 'Chargement de la ligne',
+  'common.loadingTeam': 'Chargement des membres',
+  'common.loadingInvitations': 'Chargement des invitations',
+  'common.loadingNotifications': 'Chargement des notifications',
+  'common.unavailable': 'Indisponible',
+  'footer.copyright': '© {year} Multi-Agent Workforce. Tous droits réservés.',
+  'footer.systemsOperational': 'Systèmes opérationnels',
+  'footer.version': 'Version',
 };
 
-const ar: PartialTranslations = {
-  // Nav
+const ar: CompleteTranslations = {
   'nav.dashboard': 'لوحة التحكم',
   'nav.agents': 'الوكلاء',
   'nav.workflows': 'سير العمل',
@@ -219,86 +317,141 @@ const ar: PartialTranslations = {
   'nav.settings': 'الإعدادات',
   'nav.invitations': 'الدعوات',
   'nav.organizations': 'المنظمات',
-
-  // Header
+  'sidebar.organization': 'المنظمة',
+  'sidebar.overview': 'نظرة عامة',
+  'sidebar.management': 'الإدارة',
+  'sidebar.comingSoon': 'قريبًا',
+  'sidebar.comingSoonTitle': 'متاح قريبًا',
+  'sidebar.mainNavigation': 'التنقل الرئيسي',
+  'sidebar.close': 'إغلاق القائمة',
+  'sidebar.signOut': 'تسجيل الخروج',
+  'sidebar.unknownUser': 'مستخدم غير معروف',
+  'dashboard.label': 'لوحة التحكم',
   'dashboard.greeting.morning': 'صباح الخير',
   'dashboard.greeting.afternoon': 'مساء الخير',
   'dashboard.greeting.evening': 'مساء الخير',
-  'dashboard.subtitle': 'إليك ما يحدث مع فريق الذكاء الاصطناعي اليوم.',
-
-  // KPIs
+  'dashboard.subtitle': 'إليك نشاط فريق الذكاء الاصطناعي اليوم.',
   'kpi.activeAgents': 'الوكلاء النشطون',
-  'kpi.workflows': 'سير العمل',
+  'kpi.workflows': 'مسارات العمل',
   'kpi.tasks': 'مهام اليوم',
   'kpi.teamMembers': 'أعضاء الفريق',
-
-  // Orchestration
+  'kpi.membersUnavailable': 'أعضاء الفريق غير متاحين',
   'orchestration.title': 'تنسيق الوكلاء',
-  'orchestration.subtitle': 'الطوبولوجيا المباشرة',
+  'orchestration.subtitle': 'مخطط سير العمل المباشر',
+  'orchestration.diagramLabel': 'مخطط التنسيق: المنسق ثم الوكلاء ثم النتيجة النهائية',
   'orchestration.status.active': 'نشط',
   'orchestration.status.idle': 'خامل',
   'orchestration.status.error': 'خطأ',
   'orchestration.status.queued': 'في الانتظار',
-
-  // Execution
+  'orchestration.node.orchestrator': 'المنسق',
+  'orchestration.node.orchestratorSubtitle': 'المتحكم الرئيسي',
+  'orchestration.node.research': 'وكيل البحث',
+  'orchestration.node.researchSubtitle': 'جمع بيانات الويب',
+  'orchestration.node.writer': 'وكيل الكتابة',
+  'orchestration.node.writerSubtitle': 'إنشاء المحتوى',
+  'orchestration.node.reviewer': 'وكيل المراجعة',
+  'orchestration.node.reviewerSubtitle': 'التحقق من الجودة',
+  'orchestration.node.output': 'النتيجة النهائية',
+  'orchestration.node.outputSubtitle': 'التسليم النهائي',
+  'orchestration.selectNode': 'عرض تفاصيل {name}',
   'execution.title': 'نظرة على التنفيذ',
   'execution.subtitle': 'آخر 7 أيام',
   'execution.successRate': 'معدل النجاح',
-  'execution.totalExecutions': 'إجمالي التنفيذات',
+  'execution.totalExecutions': 'إجمالي عمليات التنفيذ',
   'execution.completed': 'مكتملة',
   'execution.failed': 'فاشلة',
   'execution.pending': 'معلقة',
-
-  // Notifications
+  'execution.trendLabel': 'مخطط اتجاه التنفيذ اليومي',
+  'execution.donutLabel': 'مخطط توزيع حالات المهام',
+  'execution.dayValue': '{day}: {count} مهام',
+  'execution.taskCount': '{count} مهام',
   'notifications.title': 'الإشعارات',
-  'notifications.viewAll': 'عرض الكل',
   'notifications.markAllRead': 'تحديد الكل كمقروء',
   'notifications.empty': 'لا توجد إشعارات جديدة',
-
-  // Quick Actions
+  'notifications.unread': 'غير مقروء',
+  'notifications.toggleRead': 'تغيير حالة قراءة {title}',
+  'notifications.mock.workflowCompletedTitle': 'اكتمل سير العمل',
+  'notifications.mock.workflowCompletedBody': 'اكتمل خط إنتاج المحتوى بنجاح.',
+  'notifications.mock.latencyTitle': 'ارتفاع زمن استجابة الوكيل',
+  'notifications.mock.latencyBody': 'تجاوز زمن استجابة وكيل البحث الحد المحدد.',
+  'notifications.mock.taskFailedTitle': 'فشلت المهمة',
+  'notifications.mock.taskFailedBody': 'فشلت مهمة تدقيق SEO بسبب حد واجهة API.',
+  'notifications.mock.agentAvailableTitle': 'وكيل جديد متاح',
+  'notifications.mock.agentAvailableBody': 'وكيل التحليلات جاهز للنشر.',
   'quickActions.title': 'إجراءات سريعة',
   'quickActions.createAgent': 'إنشاء وكيل',
   'quickActions.newWorkflow': 'سير عمل جديد',
   'quickActions.createTask': 'إنشاء مهمة',
   'quickActions.inviteMember': 'دعوة عضو',
-  'quickActions.comingSoon': 'قريباً',
-
-  // Tasks
+  'quickActions.comingSoon': 'متاح قريبًا',
+  'quickActions.notAvailable': 'الإجراء غير متاح في الإصدار الحالي',
+  'quickActions.noInvitePermission': 'ليست لديك صلاحية دعوة الأعضاء',
+  'quickActions.active': 'نشط',
   'tasks.title': 'المهام الأخيرة',
-  'tasks.viewAll': 'عرض الكل',
-  'tasks.empty': 'لا توجد مهام أخيرة',
+  'tasks.name': 'المهمة',
+  'tasks.agent': 'الوكيل',
+  'tasks.status': 'الحالة',
+  'tasks.duration': 'المدة',
+  'tasks.started': 'البدء',
+  'tasks.empty': 'لا توجد مهام حديثة',
   'tasks.status.completed': 'مكتملة',
-  'tasks.status.running': 'تعمل',
+  'tasks.status.running': 'قيد التشغيل',
   'tasks.status.failed': 'فاشلة',
   'tasks.status.pending': 'معلقة',
   'tasks.status.queued': 'مجدولة',
-
-  // Team
+  'tasks.mock.seoAudit': 'تدقيق محتوى SEO',
+  'tasks.mock.blogPost': 'إنشاء تدوينة',
+  'tasks.mock.competitorAnalysis': 'تحليل المنافسين',
+  'tasks.mock.socialCopy': 'نص وسائل التواصل',
+  'tasks.mock.qualityReview': 'مراجعة الجودة',
+  'tasks.mock.researchAgent': 'وكيل البحث',
+  'tasks.mock.writerAgent': 'وكيل الكتابة',
+  'tasks.mock.reviewAgent': 'وكيل المراجعة',
   'team.title': 'أعضاء الفريق',
   'team.viewAll': 'عرض الكل',
   'team.empty': 'لا يوجد أعضاء في هذه المنظمة.',
   'team.error': 'تعذر تحميل أعضاء الفريق.',
-
-  // Invitations
+  'team.role.owner': 'المالك',
+  'team.role.admin': 'مسؤول',
+  'team.role.manager': 'مدير',
+  'team.role.employee': 'موظف',
   'invitations.title': 'الدعوات المعلقة',
-  'invitations.empty': 'لا توجد دعوات معلقة.',
+  'invitations.empty': 'لا توجد دعوات معلقة لهذه المنظمة.',
   'invitations.error': 'تعذر تحميل الدعوات.',
-  'invitations.resendAll': 'إعادة الإرسال',
-
-  // Topbar
-  'topbar.search': 'بحث…',
-
-  // Lang
+  'invitations.resendAll': 'إعادة إرسال الكل',
+  'invitations.resendAllTooltip': 'الإجراء غير متاح في الإصدار الحالي',
+  'invitations.email': 'البريد الإلكتروني',
+  'invitations.role': 'الدور',
+  'invitations.sentBy': 'أرسلها',
+  'invitations.expiresAt': 'تنتهي',
+  'topbar.search': 'بحث',
+  'topbar.searchUnavailable': 'البحث غير متاح في الإصدار الحالي',
+  'topbar.toggleSidebar': 'فتح القائمة',
+  'topbar.notifications': 'الإشعارات',
+  'topbar.notificationsUnavailable': 'مركز الإشعارات غير متاح في الإصدار الحالي',
+  'organization.select': 'اختيار منظمة',
+  'organization.switch': 'تبديل المنظمة',
+  'language.current': 'اللغة: {language}',
+  'language.select': 'اختيار اللغة',
+  'language.label': 'اللغة',
   'lang.en': 'English',
   'lang.fr': 'Français',
   'lang.ar': 'العربية',
-
-  // Footer
-  'footer.copyright': '© 2025 منصة القوى العاملة متعددة الوكلاء. جميع الحقوق محفوظة.',
+  'theme.light': 'الوضع الفاتح',
+  'theme.dark': 'الوضع الداكن',
+  'theme.switchToLight': 'التبديل إلى الوضع الفاتح',
+  'theme.switchToDark': 'التبديل إلى الوضع الداكن',
+  'common.retry': 'إعادة المحاولة',
+  'common.loading': 'جارٍ التحميل…',
+  'common.loadingKpi': 'جارٍ تحميل المؤشر',
+  'common.loadingRow': 'جارٍ تحميل الصف',
+  'common.loadingTeam': 'جارٍ تحميل أعضاء الفريق',
+  'common.loadingInvitations': 'جارٍ تحميل الدعوات',
+  'common.loadingNotifications': 'جارٍ تحميل الإشعارات',
+  'common.unavailable': 'غير متاح',
+  'footer.copyright': '© {year} Multi-Agent Workforce. جميع الحقوق محفوظة.',
+  'footer.systemsOperational': 'الأنظمة تعمل',
+  'footer.version': 'الإصدار',
 };
 
-export const translations: Record<Language, BaseTranslations | PartialTranslations> = {
-  en,
-  fr,
-  ar,
-};
+export const translations: Record<Language, CompleteTranslations> = { en, fr, ar };

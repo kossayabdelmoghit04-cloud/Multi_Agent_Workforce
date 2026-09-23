@@ -4,7 +4,7 @@
 // Multi-Agent Workforce Dashboard
 // ─────────────────────────────────────────────────────────────────
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useOrganizations } from '../../organizations/OrganizationContext';
 import { organizationMembersApi } from '../../api/organizationMembers';
@@ -16,32 +16,37 @@ import type { KpiItem } from '../../types/dashboard';
 export function DashboardKpis() {
   const { t } = useLanguage();
   const { currentOrganization } = useOrganizations();
+  const organizationId = currentOrganization?.id;
 
   const [memberCount, setMemberCount] = useState<number | null>(null);
   const [loadingMembers, setLoadingMembers] = useState<boolean>(true);
+  const [membersError, setMembersError] = useState<boolean>(false);
 
-  // oxlint-disable-next-line react/set-state-in-effect
-  useEffect(() => {
+  const fetchMemberCount = useCallback(() => {
     let isMounted = true;
-    if (!currentOrganization?.id) {
-      setMemberCount(0);
+    if (!organizationId) {
+      setMemberCount(null);
       setLoadingMembers(false);
-      return;
+      setMembersError(false);
+      return () => { isMounted = false; };
     }
 
     setLoadingMembers(true);
+    setMembersError(false);
     organizationMembersApi
-      .list(currentOrganization.id)
+      .list(organizationId)
       .then((members) => {
         if (isMounted) {
           setMemberCount(Array.isArray(members) ? members.length : 0);
+          setMembersError(false);
           setLoadingMembers(false);
         }
       })
       .catch((err) => {
         console.error('Failed to load team members for KPI:', err);
         if (isMounted) {
-          setMemberCount(0);
+          setMemberCount(null);
+          setMembersError(true);
           setLoadingMembers(false);
         }
       });
@@ -49,7 +54,10 @@ export function DashboardKpis() {
     return () => {
       isMounted = false;
     };
-  }, [currentOrganization?.id]);
+  }, [organizationId]);
+
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(() => fetchMemberCount(), [fetchMemberCount]);
 
   const kpis: KpiItem[] = [
     {
@@ -67,7 +75,7 @@ export function DashboardKpis() {
     {
       id: 'team-members',
       label: t('kpi.teamMembers'),
-      value: memberCount ?? 0,
+      value: memberCount ?? '—',
       icon: 'team',
       color: 'emerald',
       trend: undefined,
@@ -82,7 +90,11 @@ export function DashboardKpis() {
       {loadingMembers ? (
         <StatCardSkeleton />
       ) : (
-        <StatCard kpi={kpis[3]} />
+        <StatCard
+          kpi={kpis[3]}
+          errorLabel={membersError ? t('kpi.membersUnavailable') : undefined}
+          onRetry={membersError ? fetchMemberCount : undefined}
+        />
       )}
     </div>
   );

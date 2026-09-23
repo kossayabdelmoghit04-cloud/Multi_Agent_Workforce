@@ -14,9 +14,13 @@ import {
   TrendUpIcon,
   TrendDownIcon,
 } from '../common/Icons';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { formatNumber, formatPercent } from '../../i18n/format';
 
 interface StatCardProps {
   kpi: KpiItem;
+  errorLabel?: string;
+  onRetry?: () => void;
 }
 
 function renderIcon(iconKey: string, colorClass: string) {
@@ -47,14 +51,15 @@ function renderIcon(iconKey: string, colorClass: string) {
   );
 }
 
-export function StatCard({ kpi }: StatCardProps) {
+export function StatCard({ kpi, errorLabel, onRetry }: StatCardProps) {
+  const { t, language } = useLanguage();
   const isPositive = kpi.trend !== undefined && (kpi.trendDirection === 'up' || kpi.trend > 0);
   const isNegative = kpi.trend !== undefined && (kpi.trendDirection === 'down' || kpi.trend < 0);
 
   return (
-    <div className="card p-5 flex flex-col justify-between gap-4 animate-slide-up hover:border-slate-700/80 transition-all duration-200">
+    <div className="card p-5 flex flex-col justify-between gap-4 animate-slide-up transition-all duration-200">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-slate-400 truncate">
+        <span className="text-sm font-medium ui-text-secondary truncate">
           {kpi.label}
         </span>
         {renderIcon(kpi.icon, kpi.color)}
@@ -62,11 +67,11 @@ export function StatCard({ kpi }: StatCardProps) {
 
       <div className="flex items-baseline justify-between gap-2 mt-1">
         <div className="flex items-baseline gap-1">
-          <span className="text-3xl font-bold tracking-tight text-white">
-            {typeof kpi.value === 'number' ? kpi.value.toLocaleString() : kpi.value}
+          <span className="text-3xl font-bold tracking-tight ui-text-primary">
+            {typeof kpi.value === 'number' ? formatNumber(kpi.value, language) : kpi.value}
           </span>
           {kpi.unit && (
-            <span className="text-xs font-medium text-slate-400">{kpi.unit}</span>
+            <span className="text-xs font-medium ui-text-muted">{kpi.unit}</span>
           )}
         </div>
 
@@ -74,18 +79,28 @@ export function StatCard({ kpi }: StatCardProps) {
           <span
             className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${
               isPositive
-                ? 'text-emerald-400 bg-emerald-500/10 ring-1 ring-emerald-500/20'
+                ? 'trend-positive'
                 : isNegative
-                ? 'text-rose-400 bg-rose-500/10 ring-1 ring-rose-500/20'
-                : 'text-slate-400 bg-slate-500/10 ring-1 ring-slate-500/20'
+                ? 'trend-negative'
+                : 'trend-neutral'
             }`}
           >
             {isPositive && <TrendUpIcon size={12} strokeWidth={2.5} />}
             {isNegative && <TrendDownIcon size={12} strokeWidth={2.5} />}
-            {isPositive ? `+${Math.abs(kpi.trend)}%` : `${kpi.trend}%`}
+            {isPositive ? `+${formatPercent(Math.abs(kpi.trend), language)}` : formatPercent(kpi.trend, language)}
           </span>
         )}
       </div>
+      {errorLabel && (
+        <div className="flex items-center justify-between gap-2" role="alert">
+          <span className="text-xs ui-text-muted">{errorLabel}</span>
+          {onRetry && (
+            <button type="button" onClick={onRetry} className="text-xs font-semibold text-blue-500 rounded px-2 py-1">
+              {t('common.retry')}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

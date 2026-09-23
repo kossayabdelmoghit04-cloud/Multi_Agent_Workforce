@@ -37,7 +37,7 @@ export function DashboardPage() {
           <RecentTasks />
 
           {/* Team & Invitations Grid */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div className="dashboard-detail-grid">
             <TeamMembersCard />
             <PendingInvitationsCard />
           </div>

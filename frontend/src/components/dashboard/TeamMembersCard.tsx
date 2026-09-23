@@ -13,6 +13,7 @@ import { organizationMembersApi } from '../../api/organizationMembers';
 import type { OrganizationMember, OrganizationRole } from '../../types/organization';
 import { TeamMembersSkeleton } from '../common/Skeleton';
 import { TeamIcon, RefreshIcon } from '../common/Icons';
+import { formatNumber } from '../../i18n/format';
 
 function getInitials(name: string): string {
   if (!name) return '?';
@@ -40,7 +41,7 @@ function getAvatarColor(name: string): string {
 }
 
 export function TeamMembersCard() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
   const { currentOrganization } = useOrganizations();
 
@@ -76,7 +77,7 @@ export function TeamMembersCard() {
   function getRoleBadge(role: OrganizationRole, isOwner: boolean) {
     if (isOwner || role === 'owner') {
       return (
-        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">
+        <span className="role-badge role-badge--owner">
           {t('team.role.owner')}
         </span>
       );
@@ -84,20 +85,20 @@ export function TeamMembersCard() {
     switch (role) {
       case 'admin':
         return (
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/20">
+          <span className="role-badge role-badge--admin">
             {t('team.role.admin')}
           </span>
         );
       case 'manager':
         return (
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+          <span className="role-badge role-badge--manager">
             {t('team.role.manager')}
           </span>
         );
       case 'employee':
       default:
         return (
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">
+          <span className="role-badge role-badge--employee">
             {t('team.role.employee')}
           </span>
         );
@@ -107,15 +108,15 @@ export function TeamMembersCard() {
   return (
     <div className="card p-5 animate-slide-up flex flex-col justify-between">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-3">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b ui-border mb-3">
         <div className="flex items-center gap-2">
-          <TeamIcon size={18} className="text-slate-400" />
-          <h2 className="text-base font-bold text-white tracking-tight">
+          <TeamIcon size={18} className="ui-text-muted" />
+          <h2 className="text-base font-bold ui-text-primary tracking-tight">
             {t('team.title')}
           </h2>
           {!loading && members.length > 0 && (
-            <span className="text-xs text-slate-500 font-medium">
-              ({members.length})
+            <span className="text-xs ui-text-muted font-medium">
+              ({formatNumber(members.length, language)})
             </span>
           )}
         </div>
@@ -124,7 +125,7 @@ export function TeamMembersCard() {
           <button
             type="button"
             onClick={() => navigate(`/organizations/${currentOrganization.id}`)}
-            className="text-xs font-medium text-slate-400 hover:text-slate-300 transition-colors"
+            className="min-h-11 text-xs font-medium text-blue-500 rounded px-2 py-1"
           >
             {t('team.viewAll')}
           </button>
@@ -140,22 +141,22 @@ export function TeamMembersCard() {
           <button
             type="button"
             onClick={fetchMembers}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium text-slate-200 hover:bg-slate-700 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg ui-surface-soft text-xs font-medium ui-text-primary ui-hover transition-colors"
           >
             <RefreshIcon size={14} />
-            Retry
+            {t('common.retry')}
           </button>
         </div>
       ) : members.length === 0 ? (
-        <div className="py-6 text-center text-xs text-slate-500">
+        <div className="py-6 text-center text-xs ui-text-muted">
           {t('team.empty')}
         </div>
       ) : (
-        <div className="flex flex-col divide-y divide-slate-800/60 max-h-[300px] overflow-y-auto">
+        <div className="flex flex-col ui-divider divide-y max-h-[300px] overflow-y-auto">
           {members.map((member) => (
             <div
               key={member.id}
-              className="flex items-center justify-between py-2.5 px-1 hover:bg-slate-800/30 rounded-lg transition-colors"
+              className="flex items-center justify-between py-2.5 px-1 ui-hover rounded-lg transition-colors"
             >
               {/* Avatar + Info */}
               <div className="flex items-center gap-3 min-w-0">
@@ -168,10 +169,10 @@ export function TeamMembersCard() {
                   {getInitials(member.name)}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-white truncate">
+                  <div className="text-sm font-semibold ui-text-primary truncate">
                     {member.name}
                   </div>
-                  <div className="text-[11px] text-slate-400 truncate">
+                  <div className="text-xs ui-text-muted truncate">
                     {member.email}
                   </div>
                 </div>

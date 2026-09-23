@@ -5,10 +5,12 @@
 
 import { useRef, useState, useEffect } from 'react';
 import { useOrganizations } from '../../organizations/OrganizationContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { ChevronDownIcon, OrgIcon } from '../common/Icons';
 
 export function TopbarOrganizationSwitcher() {
   const { organizations, currentOrganization, selectOrganization } = useOrganizations();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -41,26 +43,27 @@ export function TopbarOrganizationSwitcher() {
         id="org-switcher-btn"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-label={t('organization.switch')}
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/8 hover:border-white/20 transition-all text-sm font-medium text-white max-w-[180px] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+        className="topbar-control flex items-center gap-2 px-3 py-1.5 rounded-lg border ui-border ui-surface-soft ui-hover transition-all text-sm font-medium ui-text-primary max-w-[180px]"
       >
         <OrgIcon size={14} className="text-blue-400 flex-shrink-0" />
-        <span className="truncate">{currentOrganization.name}</span>
+        <span className="topbar-organization-label truncate">{currentOrganization.name}</span>
         <ChevronDownIcon
           size={14}
-          className={`text-slate-400 flex-shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`ui-text-muted flex-shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
       {open && (
         <div
           role="listbox"
-          aria-label="Select organization"
-          className="absolute start-0 top-full mt-2 w-56 z-50 rounded-xl border border-white/10 bg-[#0f1829] shadow-2xl overflow-hidden animate-fade-in"
+          aria-label={t('organization.select')}
+          className="absolute start-0 top-full mt-2 w-56 max-w-[calc(100vw-1rem)] z-50 rounded-xl border ui-dropdown shadow-2xl overflow-hidden animate-fade-in"
         >
-          <div className="px-3 py-2 border-b border-white/5">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-              Switch Organization
+          <div className="px-3 py-2 border-b ui-border">
+            <p className="text-xs font-semibold uppercase tracking-widest ui-text-muted">
+              {t('organization.switch')}
             </p>
           </div>
           <ul className="py-1 max-h-60 overflow-y-auto">
@@ -76,14 +79,14 @@ export function TopbarOrganizationSwitcher() {
                       selectOrganization(org.id);
                       setOpen(false);
                     }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm text-start transition-colors
+                    className={`w-full min-h-11 flex items-center gap-3 px-3 py-2.5 text-sm text-start transition-colors
                       ${isSelected
                         ? 'bg-blue-500/15 text-blue-300'
-                        : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                        : 'ui-text-secondary ui-hover'
                       }`}
                   >
                     <div className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold flex-shrink-0
-                      ${isSelected ? 'bg-blue-500/30 text-blue-300' : 'bg-white/10 text-slate-300'}`}>
+                      ${isSelected ? 'bg-blue-500/30 text-blue-300' : 'ui-surface-soft ui-text-secondary'}`}>
                       {org.name.charAt(0).toUpperCase()}
                     </div>
                     <span className="truncate flex-1">{org.name}</span>
