@@ -9,10 +9,13 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Notifications\OrganizationInvitationNotification;
+use Illuminate\Contracts\Notifications\Dispatcher;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
+use Mockery;
+use RuntimeException;
 use Tests\TestCase;
 
 class OrganizationInvitationTest extends TestCase
@@ -132,6 +135,85 @@ class OrganizationInvitationTest extends TestCase
             ->postJson($endpoint, ['email' => 'person@example.com', 'role' => 'manager'])
             ->assertConflict();
 
+        $this->assertDatabaseCount('organization_invitations', 1);
+    }
+
+    public function test_delivery_failure_rolls_back_invitation_and_returns_a_safe_error(): void
+    {
+        $organization = Organization::factory()->create();
+        $email = 'delivery-failure@example.com';
+        $sensitiveDetails = 'smtp.internal.example password=secret raw-token-value';
+        $dispatcher = Mockery::mock(Dispatcher::class);
+        $dispatcher->shouldReceive('send')
+            ->once()
+            ->andThrow(new RuntimeException($sensitiveDetails));
+        $this->app->instance(Dispatcher::class, $dispatcher);
+
+        $response = $this->actingAs($organization->owner)
+            ->postJson("/api/organizations/{$organization->id}/invitations", [
+                'email' => $email,
+                'role' => 'employee',
+            ]);
+
+        $response->assertServiceUnavailable()
+            ->assertExactJson([
+                'message' => 'Invitation delivery is temporarily unavailable. Please try again.',
+            ])
+            ->assertDontSee($sensitiveDetails);
+        $this->assertDatabaseMissing('organization_invitations', [
+            'organization_id' => $organization->id,
+            'email' => $email,
+        ]);
+    }
+
+    public function test_invitation_can_be_retried_after_delivery_failure_and_only_its_hash_is_stored(): void
+    {
+        $organization = Organization::factory()->create();
+        $email = 'retry@example.com';
+        $attempts = 0;
+        $deliveredToken = null;
+        $dispatcher = Mockery::mock(Dispatcher::class);
+        $dispatcher->shouldReceive('send')
+            ->twice()
+            ->andReturnUsing(function ($notifiable, OrganizationInvitationNotification $notification) use (&$attempts, &$deliveredToken): void {
+                $attempts++;
+
+                if ($attempts === 1) {
+                    throw new RuntimeException('SMTP delivery failed.');
+                }
+
+                $actionUrl = $notification->toMail($notifiable)->actionUrl;
+                $deliveredToken = rawurldecode(basename((string) parse_url($actionUrl, PHP_URL_PATH)));
+            });
+        $this->app->instance(Dispatcher::class, $dispatcher);
+
+        $endpoint = "/api/organizations/{$organization->id}/invitations";
+        $payload = ['email' => $email, 'role' => 'manager'];
+
+        $this->actingAs($organization->owner)
+            ->postJson($endpoint, $payload)
+            ->assertServiceUnavailable();
+        $this->assertDatabaseMissing('organization_invitations', [
+            'organization_id' => $organization->id,
+            'email' => $email,
+        ]);
+
+        $this->actingAs($organization->owner)
+            ->postJson($endpoint, $payload)
+            ->assertCreated()
+            ->assertJsonPath('status', OrganizationInvitationStatus::Pending->value)
+            ->assertJsonMissingPath('token_hash');
+
+        $invitation = OrganizationInvitation::query()
+            ->where('organization_id', $organization->id)
+            ->where('email', $email)
+            ->sole();
+
+        $this->assertIsString($deliveredToken);
+        $this->assertSame(64, strlen($deliveredToken));
+        $this->assertSame(hash('sha256', $deliveredToken), $invitation->token_hash);
+        $this->assertNotSame($deliveredToken, $invitation->token_hash);
+        $this->assertSame(OrganizationInvitationStatus::Pending, $invitation->status);
         $this->assertDatabaseCount('organization_invitations', 1);
     }
 

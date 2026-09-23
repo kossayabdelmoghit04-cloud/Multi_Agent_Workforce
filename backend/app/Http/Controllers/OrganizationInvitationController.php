@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrganizationInvitationStatus;
 use App\Enums\OrganizationRole;
+use App\Exceptions\InvitationDeliveryException;
 use App\Http\Requests\Organization\StoreOrganizationInvitationRequest;
 use App\Http\Resources\OrganizationInvitationResource;
 use App\Models\Organization;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Throwable;
 
 class OrganizationInvitationController extends Controller
 {
@@ -74,7 +76,7 @@ class OrganizationInvitationController extends Controller
                     ]);
                 }
 
-                return $organization->invitations()->create([
+                $invitation = $organization->invitations()->create([
                     'email' => $email,
                     'role' => $role,
                     'token_hash' => hash('sha256', $token),
@@ -82,22 +84,33 @@ class OrganizationInvitationController extends Controller
                     'invited_by' => $request->user()->id,
                     'expires_at' => now()->addDays(max(1, (int) config('invitations.expiration_days'))),
                 ]);
-            }, 3);
+
+                $invitation->load(['organization', 'invitedBy']);
+
+                try {
+                    Notification::route('mail', $email)
+                        ->notify(new OrganizationInvitationNotification($invitation, $token));
+                } catch (Throwable $exception) {
+                    throw new InvitationDeliveryException(previous: $exception);
+                }
+
+                return $invitation;
+            });
         } catch (QueryException $exception) {
             if (! $this->isUniqueViolation($exception)) {
                 throw $exception;
             }
 
             return $this->conflict('A pending invitation already exists for this email.');
+        } catch (InvitationDeliveryException) {
+            return response()->json([
+                'message' => 'Invitation delivery is temporarily unavailable. Please try again.',
+            ], 503);
         }
 
         if ($invitation === null) {
             return $this->conflict('A pending invitation already exists for this email.');
         }
-
-        $invitation->load(['organization', 'invitedBy']);
-        Notification::route('mail', $email)
-            ->notify(new OrganizationInvitationNotification($invitation, $token));
 
         return (new OrganizationInvitationResource($invitation))
             ->response()
