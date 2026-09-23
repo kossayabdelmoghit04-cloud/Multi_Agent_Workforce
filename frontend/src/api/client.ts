@@ -1,4 +1,5 @@
 import type { FieldErrors } from '../types/auth'
+import { invalidateSession } from '../auth/sessionInvalidation'
 
 const loopbackHosts = new Set(['localhost', '127.0.0.1'])
 
@@ -18,6 +19,14 @@ const API_URL = resolveApiUrl(
   import.meta.env.VITE_API_URL ?? 'http://localhost:8000',
   window.location.hostname,
 )
+
+const publicSessionPaths = new Set([
+  '/sanctum/csrf-cookie',
+  '/api/auth/register',
+  '/api/auth/login',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
+])
 
 export class ApiError extends Error {
   status: number
@@ -69,6 +78,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     : await response.json().catch(() => null) as { message?: string; errors?: FieldErrors } | null
 
   if (!response.ok) {
+    if (response.status === 401 && !publicSessionPaths.has(path)) invalidateSession()
     const safeBackendMessage = response.status === 422 ? data?.message : undefined
     throw new ApiError(safeBackendMessage ?? publicMessage(response.status), response.status, data?.errors)
   }
