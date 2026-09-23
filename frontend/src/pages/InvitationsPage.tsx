@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { organizationInvitationsApi } from '../api/organizationInvitations'
 import { FormAlert } from '../components/auth/FormAlert'
@@ -12,7 +12,6 @@ function formatDate(value: string): string {
 }
 
 export function InvitationsPage() {
-  const navigate = useNavigate()
   const organizationContext = useOptionalOrganizations()
   const [invitations, setInvitations] = useState<OrganizationInvitation[]>([])
   const [loading, setLoading] = useState(true)
@@ -24,10 +23,10 @@ export function InvitationsPage() {
     setLoading(true); setError('')
     try { setInvitations(await organizationInvitationsApi.received()) }
     catch (caught) {
-      if (caught instanceof ApiError && caught.status === 401) { navigate('/login', { replace: true }); return }
+      if (caught instanceof ApiError && caught.status === 401) return
       setError(caught instanceof ApiError ? caught.message : 'Unable to load your invitations. Please try again.')
     } finally { setLoading(false) }
-  }, [navigate])
+  }, [])
 
   // Loading the authenticated user's invitations is the effect's intended synchronization.
   // oxlint-disable-next-line react/set-state-in-effect
@@ -44,7 +43,7 @@ export function InvitationsPage() {
         ? `You joined ${updated.organization.name}.`
         : `Invitation from ${updated.organization.name} declined.`)
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 401) { navigate('/login', { replace: true }); return }
+      if (caught instanceof ApiError && caught.status === 401) return
       setError(caught instanceof ApiError ? caught.message : 'Unable to process this invitation. Please try again.')
     } finally { setPendingId(null) }
   }

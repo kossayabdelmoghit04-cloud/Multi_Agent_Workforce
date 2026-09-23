@@ -306,11 +306,12 @@ describe('organization members', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Your organization role does not allow this action.')
   })
 
-  it('redirects to login when member loading returns 401', async () => {
+  it('leaves expired-session navigation to the centralized auth guard', async () => {
     api.get.mockResolvedValue(organization)
     membersApi.list.mockRejectedValue(new ApiError('Expired', 401))
     renderAt(<OrganizationDetailsPage />, '/organizations/7')
-    expect(await screen.findByText('Login destination')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
+    expect(screen.queryByText('Login destination')).not.toBeInTheDocument()
   })
 
   it('shows a scoped message and retry for a 404', async () => {

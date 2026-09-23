@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { organizationInvitationsApi } from '../api/organizationInvitations'
 import { FormAlert } from '../components/auth/FormAlert'
@@ -8,7 +8,6 @@ import type { OrganizationInvitation } from '../types/organization'
 
 export function InvitationLinkPage() {
   const { token = '' } = useParams()
-  const navigate = useNavigate()
   const [invitation, setInvitation] = useState<OrganizationInvitation | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
@@ -19,11 +18,11 @@ export function InvitationLinkPage() {
     setLoading(true); setError('')
     try { setInvitation(await organizationInvitationsApi.get(token)) }
     catch (caught) {
-      if (caught instanceof ApiError && caught.status === 401) { navigate('/login', { replace: true }); return }
+      if (caught instanceof ApiError && caught.status === 401) return
       if (caught instanceof ApiError && caught.status === 404) setNotFound(true)
       else setError(caught instanceof ApiError ? caught.message : 'Unable to load this invitation.')
     } finally { setLoading(false) }
-  }, [navigate, token])
+  }, [token])
 
   // Loading the token-scoped invitation is the effect's intended synchronization.
   // oxlint-disable-next-line react/set-state-in-effect

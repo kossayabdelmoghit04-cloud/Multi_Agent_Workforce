@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { organizationInvitationsApi } from '../../api/organizationInvitations'
 import { assignableRolesFor, hasOrganizationPermission, organizationPermissions } from '../../permissions/organizationPermissions'
@@ -14,7 +13,6 @@ function formatDate(value: string): string {
 }
 
 export function OrganizationInvitations({ organization }: { organization: Organization }) {
-  const navigate = useNavigate()
   const canView = hasOrganizationPermission(organization, organizationPermissions.viewInvitations)
   const canCreate = hasOrganizationPermission(organization, organizationPermissions.createInvitation)
   const canCancel = hasOrganizationPermission(organization, organizationPermissions.cancelInvitation)
@@ -34,12 +32,12 @@ export function OrganizationInvitations({ organization }: { organization: Organi
     setLoading(true); setLoadError('')
     try { setInvitations(await organizationInvitationsApi.listForOrganization(organization.id)) }
     catch (caught) {
-      if (caught instanceof ApiError && caught.status === 401) { navigate('/login', { replace: true }); return }
+      if (caught instanceof ApiError && caught.status === 401) return
       if (caught instanceof ApiError && caught.status === 404) setLoadError('This organization is no longer available to your account.')
       else if (caught instanceof ApiError && caught.status === 403) setLoadError('Your role cannot view organization invitations.')
       else setLoadError(caught instanceof ApiError ? caught.message : 'Unable to load invitations. Please try again.')
     } finally { setLoading(false) }
-  }, [canView, navigate, organization.id])
+  }, [canView, organization.id])
 
   // Loading this permission-scoped collection is the effect's intended synchronization.
   // oxlint-disable-next-line react/set-state-in-effect
@@ -61,7 +59,7 @@ export function OrganizationInvitations({ organization }: { organization: Organi
       setEmail('')
       setSuccess(`Invitation sent to ${created.email}.`)
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 401) { navigate('/login', { replace: true }); return }
+      if (caught instanceof ApiError && caught.status === 401) return
       if (caught instanceof ApiError && caught.status === 422) setErrors(caught.errors)
       else if (caught instanceof ApiError && caught.status === 409) setActionError('This person is already a member or already has a pending invitation.')
       else setActionError(caught instanceof ApiError ? caught.message : 'Unable to send this invitation. Please try again.')
@@ -78,7 +76,7 @@ export function OrganizationInvitations({ organization }: { organization: Organi
         : item))
       setSuccess(`Invitation for ${invitation.email} was cancelled.`)
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 401) { navigate('/login', { replace: true }); return }
+      if (caught instanceof ApiError && caught.status === 401) return
       setActionError(caught instanceof ApiError ? caught.message : 'Unable to cancel this invitation. Please try again.')
     } finally { setPendingAction(null) }
   }

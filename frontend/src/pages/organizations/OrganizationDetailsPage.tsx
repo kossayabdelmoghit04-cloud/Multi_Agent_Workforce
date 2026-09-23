@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { organizationsApi } from '../../api/organizations'
 import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
@@ -21,7 +21,6 @@ export function OrganizationDetailsPage() {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState((useLocation().state as { message?: string } | null)?.message ?? '')
-  const navigate = useNavigate()
   const { user } = useAuth()
   const { activateOrganization } = useOrganizations()
 
@@ -34,11 +33,11 @@ export function OrganizationDetailsPage() {
       activateOrganization(loaded)
     }
     catch (caught) {
-      if (caught instanceof ApiError && caught.status === 401) { navigate('/login', { replace: true }); return }
+      if (caught instanceof ApiError && caught.status === 401) return
       if (caught instanceof ApiError && caught.status === 404) setNotFound(true)
       else setError(caught instanceof ApiError ? caught.message : 'Unable to load this organization. Please try again.')
     } finally { setLoading(false) }
-  }, [activateOrganization, id, navigate])
+  }, [activateOrganization, id])
 
   // Loading the route resource is the effect's intended synchronization.
   // oxlint-disable-next-line react/set-state-in-effect
@@ -55,7 +54,7 @@ export function OrganizationDetailsPage() {
       {canRename ? <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6"><h2 className="text-lg font-bold">Rename organization</h2><div className="mt-5 space-y-5"><FormAlert message={message} success /><OrganizationForm key={organization.name} initialName={organization.name} submitLabel="Save name" submittingLabel="Saving..." onSubmit={async (name) => {
         try { const updated = await organizationsApi.update(organization.id, { name }); setOrganization(updated); activateOrganization(updated); setMessage('Organization name updated.') }
         catch (caught) {
-          if (caught instanceof ApiError && caught.status === 401) { navigate('/login', { replace: true }); return }
+          if (caught instanceof ApiError && caught.status === 401) return
           if (caught instanceof ApiError && caught.status === 404) { setNotFound(true); return }
           throw caught
         }

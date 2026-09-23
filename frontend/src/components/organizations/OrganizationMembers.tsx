@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { organizationMembersApi } from '../../api/organizationMembers'
 import {
@@ -47,7 +46,6 @@ export function OrganizationMembers({ organization, currentUserId }: { organizat
   const organizationId = organization.id
   const canAddMembers = hasOrganizationPermission(organization, organizationPermissions.addMembers)
   const assignableRoles = assignableRolesFor(organization.current_user_role)
-  const navigate = useNavigate()
   const [members, setMembers] = useState<OrganizationMember[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -68,7 +66,6 @@ export function OrganizationMembers({ organization, currentUserId }: { organizat
       setRoleDrafts(editableRoleDrafts(loadedMembers))
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) {
-        navigate('/login', { replace: true })
         return
       }
       if (caught instanceof ApiError && caught.status === 403) setLoadError('You do not have access to this organization’s members.')
@@ -77,7 +74,7 @@ export function OrganizationMembers({ organization, currentUserId }: { organizat
     } finally {
       setLoading(false)
     }
-  }, [navigate, organizationId])
+  }, [organizationId])
 
   // Loading the remote member collection is the effect's intended synchronization.
   // oxlint-disable-next-line react/set-state-in-effect
@@ -101,7 +98,6 @@ export function OrganizationMembers({ organization, currentUserId }: { organizat
       setSuccess(`${member.name} was added to the organization.`)
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) {
-        navigate('/login', { replace: true })
         return
       }
       if (caught instanceof ApiError) {
@@ -126,7 +122,6 @@ export function OrganizationMembers({ organization, currentUserId }: { organizat
       setSuccess(`${updated.name}’s role was updated to ${roleLabels[updated.role]}.`)
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) {
-        navigate('/login', { replace: true })
         return
       }
       if (caught instanceof ApiError && caught.status === 422) {
@@ -149,7 +144,6 @@ export function OrganizationMembers({ organization, currentUserId }: { organizat
       setSuccess(`${member.name} was removed from the organization.`)
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) {
-        navigate('/login', { replace: true })
         return
       }
       setActionError(caught instanceof ApiError ? actionMessage(caught, 'remove') : 'Unable to remove this member. Please try again.')
