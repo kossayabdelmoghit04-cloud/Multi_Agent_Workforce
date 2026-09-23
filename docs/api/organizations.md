@@ -148,7 +148,7 @@ Les statuts terminaux sont `accepted`, `declined`, `cancelled` et `expired`. Seu
 ### Gestion dans une organisation
 
 - `GET /api/organizations/{organization}/invitations` liste les invitations pour un `owner` ou un `admin`.
-- `POST /api/organizations/{organization}/invitations` crée une invitation et retourne `201 Created`.
+- `POST /api/organizations/{organization}/invitations` crée une invitation, livre sa notification et retourne `201 Created`.
 - `DELETE /api/organizations/{organization}/invitations/{invitation}` annule une invitation active et retourne `204 No Content`.
 
 Corps de création :
@@ -163,6 +163,8 @@ Corps de création :
 Le propriétaire peut proposer `admin`, `manager` ou `employee`. Un administrateur peut proposer uniquement `manager` ou `employee`, et ne peut pas annuler une invitation au rôle `admin`. Les rôles `manager` et `employee` n’ont aucun accès aux invitations de l’organisation. `owner` n’est jamais invitable.
 
 Une adresse déjà membre ou possédant déjà une invitation `pending` non expirée produit `409 Conflict`. Après expiration, la même adresse peut être réinvitée : l’ancienne invitation passe à `expired` et une nouvelle invitation avec un nouveau token est créée. L’unicité `organisation + e-mail normalisé` des invitations actives reste protégée par un index partiel PostgreSQL, afin de couvrir les créations concurrentes.
+
+La création et la notification initiale sont exécutées dans la même transaction. Si la livraison lève une exception, la transaction est annulée, aucun nouveau `pending` n’est conservé et l’API retourne `503 Service Unavailable` avec un message générique. Le client peut alors retenter la même invitation sans être bloqué par une ressource fantôme.
 
 Exemple de Resource :
 
@@ -213,6 +215,7 @@ La sélection d'organisation active du frontend ne modifie pas le contrat de ces
 - `409 Conflict` : adhésion dupliquée ou tentative du propriétaire de modifier ou retirer son propre rôle protégé.
 - `410 Gone` : invitation expirée.
 - `422 Unprocessable Content` : données invalides, avec le format Laravel `message` et `errors`.
+- `503 Service Unavailable` : échec temporaire de livraison de l’invitation; aucun détail du transport mail ni token n’est exposé.
 
 Pour une SPA, initialiser la protection CSRF via `/sanctum/csrf-cookie`, puis utiliser la session ouverte par les endpoints d’authentification existants. Aucune donnée de mot de passe ou de token n’est exposée par les Resources.
 
