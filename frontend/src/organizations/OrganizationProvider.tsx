@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../api/client'
 import { organizationsApi } from '../api/organizations'
 import type { Organization } from '../types/organization'
@@ -23,12 +23,16 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const [currentOrganization, setCurrentOrganization] = useState<Organization | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<ApiError | null>(null)
+  const latestRequestId = useRef(0)
 
   const refreshOrganizations = useCallback(async () => {
+    const requestId = ++latestRequestId.current
     setIsLoading(true)
     setError(null)
     try {
       const accessible = await organizationsApi.list()
+      if (requestId !== latestRequestId.current) return accessible
+
       const preferredId = storedOrganizationId()
       const selected = accessible.find((organization) => organization.id === preferredId)
         ?? accessible.at(0)
@@ -42,13 +46,17 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       const apiError = caught instanceof ApiError
         ? caught
         : new ApiError('Unable to load organizations. Please try again.')
-      setOrganizations([])
-      setCurrentOrganization(null)
-      setError(apiError)
-      if (apiError.status === 401) persistOrganization(null)
+      if (requestId === latestRequestId.current) {
+        setError(apiError)
+        if (apiError.status === 401) {
+          setOrganizations([])
+          setCurrentOrganization(null)
+          persistOrganization(null)
+        }
+      }
       throw apiError
     } finally {
-      setIsLoading(false)
+      if (requestId === latestRequestId.current) setIsLoading(false)
     }
   }, [])
 
@@ -56,6 +64,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     // Initial tenant synchronization is the purpose of this provider effect.
     // oxlint-disable-next-line react/set-state-in-effect
     void refreshOrganizations().catch(() => undefined)
+    return () => { latestRequestId.current += 1 }
   }, [refreshOrganizations])
 
   const selectOrganization = useCallback((organizationId: number) => {

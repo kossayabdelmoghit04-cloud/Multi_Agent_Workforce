@@ -30,6 +30,14 @@ const employeeOrganization: Organization = {
   current_user_role: 'employee',
   permissions: ['organization.view', 'organization.members.view'],
 }
+const managerOrganization: Organization = {
+  id: 3,
+  name: 'Organization C',
+  slug: 'organization-c',
+  owner_id: 30,
+  current_user_role: 'manager',
+  permissions: ['organization.view'],
+}
 
 function ContextProbe() {
   const context = useOrganizations()
@@ -39,6 +47,7 @@ function ContextProbe() {
     <p data-testid="role">{context.currentOrganization?.current_user_role ?? 'none'}</p>
     <p data-testid="permissions">{context.currentOrganization?.permissions.join(',') ?? 'none'}</p>
     <p data-testid="error">{context.error?.status ?? 'none'}</p>
+    <p data-testid="error-message">{context.error?.message ?? 'none'}</p>
     <button type="button" onClick={() => void context.refreshOrganizations().catch(() => undefined)}>Refresh organizations</button>
   </div>
 }
@@ -87,6 +96,15 @@ describe('active organization context', () => {
     expect(await screen.findByLabelText('Active organization')).toHaveValue('2')
     expect(screen.getByTestId('current')).toHaveTextContent('Organization B')
     expect(screen.getByTestId('role')).toHaveTextContent('employee')
+    expect(window.localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBe('2')
+  })
+
+  it('selects and persists the first accessible organization when no preference exists', async () => {
+    api.list.mockResolvedValue([adminOrganization, employeeOrganization])
+    renderContext()
+
+    expect(await screen.findByTestId('current')).toHaveTextContent('Organization A')
+    expect(window.localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBe('1')
   })
 
   it('switches organizations, route, role and permissions together', async () => {
@@ -115,6 +133,24 @@ describe('active organization context', () => {
     expect(window.localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBe('1')
   })
 
+  it('uses the first API organization as the deterministic fallback among multiple choices', async () => {
+    window.localStorage.setItem(ACTIVE_ORGANIZATION_STORAGE_KEY, '1')
+    api.list.mockResolvedValue([employeeOrganization, managerOrganization])
+    renderContext()
+
+    expect(await screen.findByTestId('current')).toHaveTextContent('Organization B')
+    expect(window.localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBe('2')
+  })
+
+  it('rejects an organization preference left by a different user', async () => {
+    window.localStorage.setItem(ACTIVE_ORGANIZATION_STORAGE_KEY, '1')
+    api.list.mockResolvedValue([employeeOrganization])
+    renderContext()
+
+    expect(await screen.findByTestId('current')).toHaveTextContent('Organization B')
+    expect(window.localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBe('2')
+  })
+
   it('revalidates access and drops a selected organization removed by the server', async () => {
     window.localStorage.setItem(ACTIVE_ORGANIZATION_STORAGE_KEY, '2')
     api.list.mockResolvedValueOnce([adminOrganization, employeeOrganization]).mockResolvedValueOnce([adminOrganization])
@@ -125,6 +161,86 @@ describe('active organization context', () => {
 
     await waitFor(() => expect(screen.getByTestId('current')).toHaveTextContent('Organization A'))
     expect(window.localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBe('1')
+  })
+
+  it('clears the active organization when runtime access is lost without a fallback', async () => {
+    window.localStorage.setItem(ACTIVE_ORGANIZATION_STORAGE_KEY, '1')
+    api.list.mockResolvedValueOnce([adminOrganization]).mockResolvedValueOnce([])
+    renderContext()
+    expect(await screen.findByTestId('current')).toHaveTextContent('Organization A')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh organizations' }))
+
+    await waitFor(() => expect(screen.getByTestId('current')).toHaveTextContent('none'))
+    expect(screen.getByTestId('count')).toHaveTextContent('0')
+    expect(window.localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBeNull()
+  })
+
+  it('selects a newly available organization after an empty successful response', async () => {
+    api.list.mockResolvedValueOnce([]).mockResolvedValueOnce([managerOrganization])
+    renderContext()
+    expect(await screen.findByTestId('current')).toHaveTextContent('none')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh organizations' }))
+
+    await waitFor(() => expect(screen.getByTestId('current')).toHaveTextContent('Organization C'))
+    expect(window.localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBe('3')
+  })
+
+  it('preserves the last confirmed organization after a network error', async () => {
+    window.localStorage.setItem(ACTIVE_ORGANIZATION_STORAGE_KEY, '1')
+    api.list
+      .mockResolvedValueOnce([adminOrganization])
+      .mockRejectedValueOnce(new ApiError('Unable to reach the server'))
+    renderContext()
+    expect(await screen.findByTestId('current')).toHaveTextContent('Organization A')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh organizations' }))
+
+    await waitFor(() => expect(screen.getByTestId('error-message')).toHaveTextContent('Unable to reach the server'))
+    expect(screen.getByTestId('count')).toHaveTextContent('1')
+    expect(screen.getByTestId('current')).toHaveTextContent('Organization A')
+    expect(window.localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBe('1')
+  })
+
+  it('preserves the last confirmed organization after a server error', async () => {
+    window.localStorage.setItem(ACTIVE_ORGANIZATION_STORAGE_KEY, '1')
+    api.list
+      .mockResolvedValueOnce([adminOrganization])
+      .mockRejectedValueOnce(new ApiError('Server error', 500))
+    renderContext()
+    expect(await screen.findByTestId('current')).toHaveTextContent('Organization A')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh organizations' }))
+
+    await waitFor(() => expect(screen.getByTestId('error')).toHaveTextContent('500'))
+    expect(screen.getByTestId('count')).toHaveTextContent('1')
+    expect(screen.getByTestId('current')).toHaveTextContent('Organization A')
+    expect(window.localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBe('1')
+  })
+
+  it('ignores an older organization response that resolves after a newer refresh', async () => {
+    let resolveOlder!: (organizations: Organization[]) => void
+    let resolveNewer!: (organizations: Organization[]) => void
+    const older = new Promise<Organization[]>((resolve) => { resolveOlder = resolve })
+    const newer = new Promise<Organization[]>((resolve) => { resolveNewer = resolve })
+    api.list
+      .mockResolvedValueOnce([adminOrganization])
+      .mockReturnValueOnce(older)
+      .mockReturnValueOnce(newer)
+    renderContext()
+    expect(await screen.findByTestId('current')).toHaveTextContent('Organization A')
+
+    const refresh = screen.getByRole('button', { name: 'Refresh organizations' })
+    await userEvent.click(refresh)
+    await userEvent.click(refresh)
+    resolveNewer([employeeOrganization])
+
+    await waitFor(() => expect(screen.getByTestId('current')).toHaveTextContent('Organization B'))
+    resolveOlder([adminOrganization])
+    await older
+    expect(screen.getByTestId('current')).toHaveTextContent('Organization B')
+    expect(window.localStorage.getItem(ACTIVE_ORGANIZATION_STORAGE_KEY)).toBe('2')
   })
 
   it('clears tenant state when the organization list returns 401', async () => {
