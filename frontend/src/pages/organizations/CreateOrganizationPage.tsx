@@ -16,7 +16,7 @@ export function CreateOrganizationPage() {
           activateOrganization(organization)
           navigate(`/organizations/${organization.id}`, { replace: true, state: { message: 'Organization created.' } })
         } catch (caught) {
-          if (caught instanceof ApiError && caught.status === 401) { navigate('/login', { replace: true }); return }
+          if (caught instanceof ApiError && caught.status === 401) return
           throw caught
         }
       }} />

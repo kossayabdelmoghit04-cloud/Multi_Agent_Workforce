@@ -1,16 +1,10 @@
-import { useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { PageLoader } from '../../components/auth/PageLoader'
 import { OrganizationLayout } from '../../components/organizations/OrganizationLayout'
 import { useOrganizations } from '../../organizations/OrganizationContext'
 
 export function OrganizationsPage() {
   const { organizations, isLoading, error, refreshOrganizations } = useOrganizations()
-  const navigate = useNavigate()
-
-  useEffect(() => {
-    if (error?.status === 401) navigate('/login', { replace: true })
-  }, [error, navigate])
   if (isLoading) return <PageLoader />
 
   return <OrganizationLayout title="Your organizations" description="Organizations you own or belong to." action={<Link to="/organizations/new" className="rounded-xl bg-cyan-400 px-5 py-3 text-center font-bold text-slate-950 hover:bg-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Create organization</Link>}>
