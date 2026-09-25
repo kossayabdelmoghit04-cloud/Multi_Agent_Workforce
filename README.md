@@ -23,7 +23,16 @@ infra/docker/        Dockerfiles de développement
 - Redis 7
 - ou Docker avec Docker Compose
 
-## Démarrage avec Docker
+## Démarrage recommandé : Docker Compose
+
+Docker Compose est le mode de développement canonique. Il démarre PostgreSQL,
+Redis, l'API Laravel et le frontend Vite avec les ports attendus par
+l'application. Ne lancez pas `php artisan serve` en parallèle : le backend
+Docker et le serveur Laravel hôte utiliseraient tous les deux le port `8000`.
+
+Avant le premier démarrage, consultez le [guide de développement
+local](docs/development.md) pour préparer les fichiers `.env`, vérifier Docker
+Desktop et diagnostiquer les ports en toute sécurité.
 
 Copiez `.env.example` vers `.env`, puis générez une clé Laravel sans l'ajouter à Git :
 
@@ -34,11 +43,15 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Recopiez ensuite la valeur `APP_KEY` de `backend/.env` dans `.env` à la racine, puis démarrez :
+Recopiez ensuite la valeur `APP_KEY` de `backend/.env` dans `.env` à la racine.
+Vérifiez que Docker Engine est prêt, puis démarrez depuis la racine du dépôt :
 
-```bash
-docker compose up --build -d
+```powershell
+docker version
+docker compose up -d
+docker compose ps
 docker compose exec backend php artisan migrate
+Invoke-RestMethod http://localhost:8000/api/health
 ```
 
 Frontend : <http://localhost:5173> — API : <http://localhost:8000/api/health>.
@@ -49,11 +62,21 @@ Pour arrêter sans supprimer les données :
 docker compose down
 ```
 
-Le volume PostgreSQL est persistant. N'utilisez `docker compose down -v` que si vous souhaitez explicitement effacer les données.
+Le volume PostgreSQL est persistant. `docker compose stop` arrête les conteneurs
+sans les supprimer ; `docker compose down` les supprime mais conserve le volume
+nommé. La suppression des volumes n'est pas une étape d'arrêt normale.
 
-## Démarrage local
+## Mode manuel alternatif
 
-Créez la base `multi_agent_workforce` et un utilisateur PostgreSQL, puis adaptez les valeurs de `backend/.env`. Les ports exposés par Docker pour un accès depuis l'hôte sont `5433` (PostgreSQL) et `6380` (Redis).
+Le mode hôte reste possible pour un besoin ciblé. Avant de l'utiliser, confirmez
+avec `docker compose ps` que les services Docker `backend` et `frontend` ne sont
+pas actifs. Ne lancez jamais le backend Docker et `php artisan serve`
+simultanément sur le port `8000`.
+
+Créez la base `multi_agent_workforce` et un utilisateur PostgreSQL, puis adaptez
+les valeurs de `backend/.env`. Si PostgreSQL et Redis tournent sur l'hôte, leurs
+ports par défaut sont `5432` et `6379`. Si seuls les services Compose
+`postgres` et `redis` sont utilisés, leurs ports hôte sont `5433` et `6380`.
 
 Backend :
 
@@ -63,7 +86,7 @@ cp .env.example .env
 composer install
 php artisan key:generate
 php artisan migrate
-php artisan serve
+php artisan serve --host=127.0.0.1 --port=8000
 ```
 
 Frontend, dans un second terminal :
@@ -75,7 +98,10 @@ npm install
 npm run dev
 ```
 
-Le frontend lit `VITE_API_URL` et appelle `GET /api/health`. Pour un backend local, sa valeur est `http://localhost:8000`.
+Le frontend lit `VITE_API_URL` et appelle `GET /api/health`. Pour un backend
+local, sa valeur est `http://localhost:8000`. Le diagnostic détaillé de Docker,
+du port `8000` et des PID Windows est disponible dans
+[docs/development.md](docs/development.md).
 
 L'authentification utilise les cookies de session Sanctum et la protection CSRF, pas un Bearer token stocké dans le navigateur. Le frontend expose les parcours d'authentification, le dashboard, les organisations, les membres et les invitations. Consultez les contrats [Authentication](docs/api/authentication.md), [Organizations](docs/api/organizations.md) et l'[architecture multi-tenant](docs/architecture/multi-tenancy.md).
 
