@@ -65,7 +65,9 @@ Les requêtes de ressources imbriquées doivent partir de l'organisation courant
 - le rôle et les permissions renvoyés par l'API ;
 - la sélection, l'activation après création/détail, et le rechargement.
 
-L'identifiant sélectionné est mémorisé sous `maw-active-organization-id` dans `localStorage` pour survivre aux navigations et rafraîchissements. Cette valeur est non fiable : elle n'est retenue que si elle apparaît encore dans la liste serveur. Sinon, le provider choisit la première organisation accessible, ou supprime la sélection lorsque la liste est vide. Un `401` vide également le contexte local.
+L'identifiant sélectionné est mémorisé sous `maw-active-organization-id` dans `localStorage` pour survivre aux navigations et rafraîchissements. Cette valeur est non fiable : après une réponse réussie de `GET /api/organizations`, elle n'est retenue que si elle apparaît encore dans la liste serveur. Sinon, le provider choisit de façon déterministe la première organisation renvoyée, ou supprime la sélection lorsque cette réponse réussie contient une liste vide.
+
+Une erreur réseau ou une réponse serveur `5xx` n'est pas interprétée comme une liste vide : le provider expose l'erreur et conserve le dernier contexte confirmé. Un `401` invalide au contraire la session, vide la liste et l'organisation courante, puis supprime la préférence stockée. Le backend reste l'autorité de sécurité dans tous les cas.
 
 Le switcher affiche un état simple avec zéro ou une organisation et un sélecteur à partir de deux organisations. Depuis une page tenant-aware, changer d'organisation met à jour le rôle et les permissions puis navigue vers `/organizations/{id}`, ce qui force le rechargement des données du nouveau tenant. Les permissions frontend servent uniquement à l'UX ; elles ne constituent jamais une autorisation.
 

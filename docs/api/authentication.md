@@ -147,3 +147,9 @@ Réponse `200` :
 
 Codes : `200`, `401`. Cet endpoint vérifie uniquement l'intégration et ne
 constitue pas un dashboard métier.
+
+## Expiration de session côté frontend
+
+Le client API envoie systématiquement `credentials: 'include'`. Lorsqu'une requête protégée reçoit `401`, il déclenche une invalidation centralisée de la session : l'utilisateur de `AuthContext` devient `null`, puis `ProtectedRoute` redirige vers `/login`. Les `401` normaux des endpoints publics d'authentification ne déclenchent pas cette invalidation.
+
+Les réponses `419` restent distinctes d'une erreur réseau et d'un `401`. Pour les mutations d'authentification, le client récupère une fois un nouveau cookie CSRF puis retente la requête une seule fois. Aucun Bearer token d'authentification n'est créé ou stocké dans `localStorage`.
