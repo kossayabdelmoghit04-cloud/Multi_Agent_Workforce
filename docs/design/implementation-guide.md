@@ -28,7 +28,7 @@ Pour chaque composant et page :
 
 ### Dashboard
 
-Présenter d'abord les informations et actions réellement disponibles. Utiliser des cartes synthétiques dont le titre, la période et l'unité sont explicites. Les métriques et graphiques des maquettes ne doivent apparaître qu'avec une source de données spécifiée. Le dashboard actuel étant un contrôle d'accès technique, son évolution métier nécessite une spécification.
+Le dashboard React actuel possède un shell responsive avec sidebar, topbar, switcher d'organisation, thèmes sombre/clair et langues EN/FR/AR avec RTL. Les cartes de membres et d'invitations ainsi que le nombre de membres utilisent les API réelles de l'organisation active. En revanche, les KPI Agents/Workflows/Tasks, l'orchestration, les métriques d'exécution, les tâches récentes et les notifications utilisent des mocks isolés. Ils constituent un aperçu UI, pas des fonctionnalités backend disponibles; les actions correspondantes restent désactivées ou marquées « bientôt disponible ».
 
 ### Organizations
 

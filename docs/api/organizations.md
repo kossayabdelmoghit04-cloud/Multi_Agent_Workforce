@@ -143,12 +143,12 @@ Le propriétaire peut retirer tout membre ordinaire. Un administrateur peut reti
 
 Une invitation est une ressource dédiée contenant l’organisation, l’adresse e-mail normalisée, le rôle proposé, son statut, son auteur et sa date d’expiration. Sa durée de validité par défaut est de 7 jours, configurable avec `ORGANIZATION_INVITATION_EXPIRATION_DAYS`.
 
-Les statuts terminaux sont `accepted`, `declined`, `cancelled` et `expired`. Seul `pending` peut évoluer vers l’un de ces statuts; une invitation terminée ne redevient jamais active. Une invitation `pending` dont `expires_at` est atteint ou dépassé est transitionnée vers `expired` lors de sa prochaine action ou avant une nouvelle invitation pour la même adresse. Elle ne peut plus être acceptée, refusée ni annulée.
+Les statuts terminaux sont `accepted`, `declined`, `cancelled` et `expired`. Seul `pending` peut évoluer vers l’un de ces statuts; une invitation terminée ne redevient jamais active. Une invitation `pending` dont `expires_at` est atteint ou dépassé est transitionnée vers `expired` lors d'une tentative d'acceptation, de refus ou d'annulation, ou avant une nouvelle invitation pour la même adresse. La simple lecture ne modifie pas son statut. Elle ne peut plus être acceptée, refusée ni annulée.
 
 ### Gestion dans une organisation
 
 - `GET /api/organizations/{organization}/invitations` liste les invitations pour un `owner` ou un `admin`.
-- `POST /api/organizations/{organization}/invitations` crée une invitation, livre sa notification et retourne `201 Created`.
+- `POST /api/organizations/{organization}/invitations` crée une invitation, livre sa notification de façon synchrone et retourne `201 Created`.
 - `DELETE /api/organizations/{organization}/invitations/{invitation}` annule une invitation active et retourne `204 No Content`.
 
 Corps de création :
@@ -162,9 +162,9 @@ Corps de création :
 
 Le propriétaire peut proposer `admin`, `manager` ou `employee`. Un administrateur peut proposer uniquement `manager` ou `employee`, et ne peut pas annuler une invitation au rôle `admin`. Les rôles `manager` et `employee` n’ont aucun accès aux invitations de l’organisation. `owner` n’est jamais invitable.
 
-Une adresse déjà membre ou possédant déjà une invitation `pending` non expirée produit `409 Conflict`. Après expiration, la même adresse peut être réinvitée : l’ancienne invitation passe à `expired` et une nouvelle invitation avec un nouveau token est créée. L’unicité `organisation + e-mail normalisé` des invitations actives reste protégée par un index partiel PostgreSQL, afin de couvrir les créations concurrentes.
+Une adresse déjà membre ou possédant déjà une invitation `pending` non expirée produit `409 Conflict`. Après expiration, la même adresse peut être réinvitée : l’ancienne invitation passe à `expired` et une nouvelle invitation avec un nouveau token est créée. L’unicité `organisation + e-mail normalisé` des lignes au statut `pending` reste protégée par un index partiel PostgreSQL, afin de couvrir les créations concurrentes.
 
-La création et la notification initiale sont exécutées dans la même transaction. Si la livraison lève une exception, la transaction est annulée, aucun nouveau `pending` n’est conservé et l’API retourne `503 Service Unavailable` avec un message générique. Le client peut alors retenter la même invitation sans être bloqué par une ressource fantôme.
+La création et la notification initiale sont exécutées dans la même transaction : insertion `pending`, notification synchrone, puis commit avant `201`. Si la livraison lève une exception, la transaction est annulée, aucun nouveau `pending` n’est conservé et l’API retourne `503 Service Unavailable` avec un message générique. Le client peut alors retenter la même invitation sans être bloqué par une ressource fantôme.
 
 Exemple de Resource :
 

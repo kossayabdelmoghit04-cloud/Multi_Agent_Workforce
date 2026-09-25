@@ -1,7 +1,14 @@
 # Backend tests
 
-The default `backend/phpunit.xml` uses an in-memory SQLite database and remains
-the configuration used by CI.
+The default `backend/phpunit.xml` uses an in-memory SQLite database for fast
+local runs. CI does not use that database profile: the backend job starts a
+`postgres:16-alpine` service and runs PHPUnit with `backend/phpunit.postgres.xml`.
+
+The CI backend job uses PHP 8.3 with `pdo_pgsql`, installs Composer dependencies,
+runs `vendor/bin/pint --test`, then runs
+`vendor/bin/phpunit -c phpunit.postgres.xml`. Its database is
+`multi_agent_workforce_test`; cache and sessions use the `array` drivers, mail
+uses `array`, and queues run synchronously.
 
 For local Docker runs, use the dedicated PostgreSQL database
 `multi_agent_workforce_test`. The PostgreSQL username and password are inherited
@@ -40,3 +47,7 @@ the development database.
 The feature tests use Laravel's `RefreshDatabase` trait. Never run them, or a
 destructive migration command such as `migrate:fresh`, against the development
 database `multi_agent_workforce`.
+
+The separate frontend CI job uses Node.js 22 and runs `npm ci`, `npm run lint`,
+`npm test` (Vitest), `npx tsc -b`, and `npm run build`. No E2E suite is currently
+implemented or executed by CI.

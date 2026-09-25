@@ -19,7 +19,7 @@ Les maquettes sont des **références conceptuelles validées** pour la directio
 
 ## Relation avec les spécifications
 
-Le cahier des charges et les documents fonctionnels priment sur les maquettes. À l'état actuel du dépôt, l'authentification, un dashboard technique protégé et la gestion des organisations sont documentés ou implémentés. Les représentations d'agents, workflows, approbations, analytics, santé système et métriques restent illustratives tant qu'une spécification fonctionnelle ne les définit pas.
+Le cahier des charges et les documents fonctionnels priment sur les maquettes. À l'état actuel du dépôt, l'authentification, le shell du dashboard et la gestion des organisations, membres et invitations sont implémentés. Le dashboard consomme les API réelles pour les membres et invitations; ses représentations d'agents, workflows, tâches, notifications, analytics, santé système et métriques d'exécution restent des aperçus UI mockés tant que les modules backend correspondants n'existent pas.
 
 ## Mise à jour et versionnement
 
