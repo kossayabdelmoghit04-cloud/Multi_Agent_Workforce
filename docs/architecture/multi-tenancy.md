@@ -4,7 +4,7 @@
 
 `Organization` est le tenant de Multi-Agent Workforce. Un utilisateur peut appartenir à plusieurs organisations via `organization_user`; le rôle est porté par cette relation et n'est jamais global à l'utilisateur.
 
-La fondation ne crée ni table ni colonne supplémentaire. Elle ne contient encore aucune ressource métier (`Agent`, `Workflow`, `Task`, `AgentRun`, `WorkflowRun`).
+La première ressource métier tenant-aware est `Agent`. BE-001 permet uniquement sa création dans l'état `inactive`; `Workflow`, `Task`, `AgentRun` et `WorkflowRun` ne sont pas encore implémentés.
 
 ## Résolution du tenant backend
 
@@ -71,15 +71,17 @@ Une erreur réseau ou une réponse serveur `5xx` n'est pas interprétée comme u
 
 Le switcher affiche un état simple avec zéro ou une organisation et un sélecteur à partir de deux organisations. Depuis une page tenant-aware, changer d'organisation met à jour le rôle et les permissions puis navigue vers `/organizations/{id}`, ce qui force le rechargement des données du nouveau tenant. Les permissions frontend servent uniquement à l'UX ; elles ne constituent jamais une autorisation.
 
-## Futures ressources tenant-aware
+## Ressources tenant-aware
 
-Une future table tenant-aware doit posséder un `organization_id` non nullable, indexé, avec une clé étrangère adaptée. La création doit dériver ce champ du contexte et jamais du corps client :
+Une table tenant-aware doit posséder un `organization_id` non nullable, indexé, avec une clé étrangère adaptée. La création d'un agent dérive ce champ du contexte, `created_by` de la session authentifiée et `status` du modèle; elle ne les prend jamais dans le corps client :
 
 ```php
 $organization = $currentOrganization->organization();
 Gate::authorize('create', [Agent::class, $organization]);
 
-$agent = $organization->agents()->create($request->safe()->except('organization_id'));
+$agent = new Agent($request->validated());
+$agent->createdBy()->associate($request->user());
+$organization->agents()->save($agent);
 ```
 
 Une lecture ou modification doit être contrainte explicitement par le tenant avant l'autorisation de la ressource :
@@ -94,4 +96,4 @@ Gate::authorize('update', $agent);
 
 Pour une ressource imbriquée, préférer également `$organization->agents()->findOrFail($id)`. Cela retourne `404` lorsqu'un identifiant appartient à un autre tenant. Un trait ou scope explicite pourra être ajouté lorsque la première ressource existe, mais aucun global scope implicite n'est introduit dans cette fondation.
 
-Les tests de chaque future ressource doivent au minimum couvrir : deux utilisateurs dans des tenants distincts, un utilisateur multi-organisation avec deux rôles différents, un identifiant de ressource appartenant à l'autre tenant et les Policies pour chaque rôle.
+Les tests de chaque ressource doivent au minimum couvrir : deux utilisateurs dans des tenants distincts, un utilisateur multi-organisation avec deux rôles différents, un identifiant de ressource appartenant à l'autre tenant et les Policies pour chaque rôle.

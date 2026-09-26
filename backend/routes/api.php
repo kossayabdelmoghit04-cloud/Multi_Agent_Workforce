@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AgentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -53,6 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/invitations', [OrganizationInvitationController::class, 'index']);
             Route::post('/invitations', [OrganizationInvitationController::class, 'store']);
             Route::delete('/invitations/{invitation}', [OrganizationInvitationController::class, 'destroy']);
+            Route::post('/agents', [AgentController::class, 'store']);
         });
 
     Route::get('/invitations', [OrganizationInvitationController::class, 'received']);
