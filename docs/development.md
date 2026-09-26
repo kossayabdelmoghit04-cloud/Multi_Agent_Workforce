@@ -15,6 +15,41 @@ déclare les quatre services et constitue la source de vérité pour leurs ports
 Le frontend reçoit `VITE_API_URL=http://localhost:8000`. Le port `8000` est donc
 intentionnel et ne doit pas être changé pour contourner un conflit local.
 
+## Séparation des environnements
+
+| Environnement | `APP_ENV` | `APP_DEBUG` | Source de configuration |
+| --- | --- | --- | --- |
+| Développement Docker | `local` | `true` | Valeurs explicitement injectées au backend par `compose.yaml` |
+| Développement manuel | `local` | `false` par défaut | Copie locale de `backend/.env.example` |
+| Tests locaux | `testing` | `false` | `backend/phpunit.xml` ou `backend/phpunit.postgres.xml` |
+| CI | `testing` | `false` | Workflow CI et profil PHPUnit PostgreSQL |
+| Production | `production` | `false` obligatoire | Configuration fournie par le déploiement |
+
+Le debug de Compose est volontairement limité au mode de développement local.
+Le fichier `.env` de la racine sert à l'interpolation des variables Compose,
+notamment les ports, PostgreSQL et la clé d'application. Il ne fournit pas
+`APP_ENV` ou `APP_DEBUG`. Compose injecte directement ces deux valeurs au
+processus backend ; elles priment donc sur un éventuel fichier Laravel. De plus,
+`backend/.env` est exclu du contexte de build, n'est pas déclaré comme
+`env_file` et n'est pas monté dans le conteneur.
+
+Pour un développement manuel, copiez `backend/.env.example` vers
+`backend/.env`. Le debug est désactivé par défaut ; il peut être activé
+explicitement sur le poste local avec `APP_ENV=local` et `APP_DEBUG=true`. Les
+fichiers `.env` réels restent locaux et ne doivent jamais être ajoutés à Git.
+
+Les profils PHPUnit fixent l'environnement de test et forcent
+`APP_DEBUG=false`, y compris lorsqu'un `backend/.env` local active le debug. La
+CI fournit elle aussi `APP_ENV=testing` et exécute le profil PostgreSQL dédié.
+
+Le dépôt ne fournit actuellement aucune configuration de déploiement en
+production. `compose.yaml` est une configuration de développement et ne doit
+pas être réutilisé tel quel pour un déploiement. Toute plateforme de production
+doit fournir au minimum `APP_ENV=production`, `APP_DEBUG=false`, une `APP_KEY`
+générée de manière sûre et un `LOG_LEVEL` adapté. Les valeurs sensibles doivent
+provenir du gestionnaire de secrets de la plateforme, jamais d'un fichier
+versionné.
+
 > Ne lancez pas le backend Docker et `php artisan serve` simultanément sur le
 > port `8000`. Un seul backend doit répondre au frontend.
 
