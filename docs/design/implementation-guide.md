@@ -28,7 +28,7 @@ Pour chaque composant et page :
 
 ### Dashboard
 
-Le dashboard React actuel possède un shell responsive avec sidebar, topbar, switcher d'organisation, thèmes sombre/clair et langues EN/FR/AR avec RTL. Les cartes de membres et d'invitations ainsi que le nombre de membres utilisent les API réelles de l'organisation active. En revanche, les KPI Agents/Workflows/Tasks, l'orchestration, les métriques d'exécution, les tâches récentes et les notifications utilisent des mocks isolés. Ils constituent un aperçu UI, pas des fonctionnalités backend disponibles; les actions correspondantes restent désactivées ou marquées « bientôt disponible ».
+Le dashboard React actuel possède un shell responsive avec sidebar, topbar, switcher d'organisation, thèmes sombre/clair et langues EN/FR/AR avec RTL. Les cartes de membres et d'invitations ainsi que le nombre de membres utilisent les API réelles de l'organisation active. Le backend expose aussi la création d'un agent inactif, sans intégration frontend. Les KPI Agents/Workflows/Tasks, l'orchestration, les métriques d'exécution, les tâches récentes et les notifications utilisent toujours des mocks isolés; les actions correspondantes restent désactivées ou marquées « bientôt disponible ».
 
 ### Organizations
 

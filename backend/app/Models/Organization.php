@@ -47,6 +47,11 @@ class Organization extends Model
         return $this->hasMany(OrganizationInvitation::class);
     }
 
+    public function agents(): HasMany
+    {
+        return $this->hasMany(Agent::class);
+    }
+
     public function roleFor(User $user): ?OrganizationRole
     {
         if ($this->owner_id === $user->id) {

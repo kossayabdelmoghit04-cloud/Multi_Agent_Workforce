@@ -22,7 +22,8 @@ Cette API permet à un utilisateur authentifié de créer, lister et consulter s
     "organization.members.update_role",
     "organization.invitations.view",
     "organization.invitations.create",
-    "organization.invitations.cancel"
+    "organization.invitations.cancel",
+    "agents.create"
   ]
 }
 ```
@@ -58,6 +59,7 @@ Les permissions exposées par l’API sont :
 | `organization.invitations.view` | Consulter les invitations de l’organisation |
 | `organization.invitations.create` | Créer une invitation |
 | `organization.invitations.cancel` | Annuler une invitation encore active |
+| `agents.create` | Créer un agent inactif dans l'organisation |
 
 ### Règles particulières de l’administrateur
 
@@ -67,7 +69,7 @@ Les permissions exposées par l’API sont :
 - Seul le propriétaire peut attribuer le rôle `admin`, retirer ce rôle ou retirer un membre qui le possède.
 - Le rôle `owner` ne peut pas être attribué par ces endpoints et la propriété ne peut pas être transférée.
 
-Le propriétaire conserve toutes les permissions de la matrice. Les rôles `manager` et `employee` sont en lecture seule dans le périmètre actuel. Leurs éventuels droits sur les agents IA, workflows, tâches ou autres modules futurs ne sont pas implémentés ici.
+Le propriétaire conserve toutes les permissions de la matrice. Le rôle `manager` reste en lecture seule pour l'administration de l'organisation, mais peut créer un agent via `agents.create`; le rôle `employee` reste en lecture seule. Les autres droits sur les agents IA, workflows, tâches ou modules futurs ne sont pas implémentés ici.
 
 ## Organisations
 
