@@ -23,6 +23,7 @@ import { DashboardHeader } from '../components/dashboard/DashboardHeader'
 import { NotificationsPanel } from '../components/dashboard/NotificationsPanel'
 import { ExecutionOverview } from '../components/dashboard/ExecutionOverview'
 import { AgentOrchestration } from '../components/dashboard/AgentOrchestration'
+import { RecentTasks } from '../components/dashboard/RecentTasks'
 import { ThemeSwitcher } from '../components/layout/ThemeSwitcher'
 import { AppLayout } from '../components/layout/AppLayout'
 import { translations } from '../i18n/translations'
@@ -246,6 +247,55 @@ describe('complete dashboard localization', () => {
     renderWithProviders(<DashboardFooter />)
     expect(screen.getByText(new RegExp(String(new Date().getFullYear())))).toBeInTheDocument()
     expect(screen.getByText('Systems Operational')).toBeInTheDocument()
+  })
+})
+
+describe('dashboard preview data provenance', () => {
+  it('labels every mock-backed English surface while leaving the real Members KPI unlabelled', async () => {
+    membersApi.list.mockResolvedValue([])
+    renderWithProviders(<>
+      <DashboardKpis />
+      <AgentOrchestration />
+      <ExecutionOverview />
+      <RecentTasks />
+      <NotificationsPanel />
+    </>)
+
+    expect(screen.getAllByText('Preview')).toHaveLength(7)
+
+    for (const title of ['Active Agents', 'Workflows', 'Tasks Today']) {
+      const card = screen.getByText(title).closest('.card') as HTMLElement
+      expect(within(card).getByText('Preview')).toBeVisible()
+    }
+
+    for (const title of ['Agent Orchestration', 'Execution Overview', 'Recent Tasks', 'Notifications']) {
+      const surface = screen.getByText(title).closest('.card') as HTMLElement
+      expect(within(surface).getByText('Preview')).toBeVisible()
+    }
+
+    const membersCard = (await screen.findByText('Team Members')).closest('.card') as HTMLElement
+    expect(within(membersCard).queryByText('Preview')).not.toBeInTheDocument()
+    expect(screen.getByText('Workflow topology preview')).toBeVisible()
+    expect(screen.queryByText('Live workflow topology')).not.toBeInTheDocument()
+  })
+
+  it('localizes preview provenance in French', () => {
+    window.localStorage.setItem('maw-lang', 'fr')
+    renderWithProviders(<AgentOrchestration />)
+
+    expect(screen.getByText('Aperçu')).toBeVisible()
+    expect(screen.getByText('Aperçu de la topologie des workflows')).toBeVisible()
+    expect(document.documentElement.dir).toBe('ltr')
+  })
+
+  it('localizes preview provenance in Arabic and preserves RTL', () => {
+    window.localStorage.setItem('maw-lang', 'ar')
+    renderWithProviders(<AgentOrchestration />)
+
+    expect(screen.getByText('معاينة')).toBeVisible()
+    expect(screen.getByText('معاينة مخطط سير العمل')).toBeVisible()
+    expect(document.documentElement.dir).toBe('rtl')
+    expect(document.querySelector('.orchestration-ltr')).toHaveAttribute('dir', 'ltr')
   })
 })
 

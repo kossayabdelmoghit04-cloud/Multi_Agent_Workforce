@@ -8,6 +8,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { mockExecutionMetrics } from '../../mocks/dashboard';
 import { TrendUpIcon } from '../common/Icons';
 import { formatNumber, formatPercent, formatWeekday } from '../../i18n/format';
+import { PreviewBadge } from './PreviewBadge';
 
 export function ExecutionOverview() {
   const { t, language } = useLanguage();
@@ -72,9 +73,12 @@ export function ExecutionOverview() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
         <div>
-          <h2 className="text-base font-bold ui-text-primary tracking-tight">
-            {t('execution.title')}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-bold ui-text-primary tracking-tight">
+              {t('execution.title')}
+            </h2>
+            <PreviewBadge />
+          </div>
           <p className="text-xs ui-text-secondary mt-0.5">
             {t('execution.subtitle')}
           </p>

@@ -4,6 +4,7 @@ import type { TranslationKey } from '../../i18n/translations';
 import { mockRecentTasks } from '../../mocks/dashboard';
 import type { RecentTask, TaskStatus } from '../../types/dashboard';
 import { TaskIcon, ClockIcon } from '../common/Icons';
+import { PreviewBadge } from './PreviewBadge';
 
 export function RecentTasks() {
   const { t, language } = useLanguage();
@@ -32,10 +33,11 @@ export function RecentTasks() {
 
   return (
     <div className="card p-5 animate-slide-up flex flex-col justify-between">
-      <div className="flex items-center justify-between pb-3 border-b ui-border mb-4">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b ui-border mb-4">
+        <div className="flex flex-wrap items-center gap-2">
           <TaskIcon size={18} className="ui-text-muted" />
           <h2 className="text-base font-bold ui-text-primary tracking-tight">{t('tasks.title')}</h2>
+          <PreviewBadge />
           <span className="text-xs ui-text-muted font-medium">({formatNumber(mockRecentTasks.length, language)})</span>
         </div>
       </div>

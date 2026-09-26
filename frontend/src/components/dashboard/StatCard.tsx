@@ -16,9 +16,11 @@ import {
 } from '../common/Icons';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { formatNumber, formatPercent } from '../../i18n/format';
+import { PreviewBadge } from './PreviewBadge';
 
 interface StatCardProps {
   kpi: KpiItem;
+  preview?: boolean;
   errorLabel?: string;
   onRetry?: () => void;
 }
@@ -51,17 +53,20 @@ function renderIcon(iconKey: string, colorClass: string) {
   );
 }
 
-export function StatCard({ kpi, errorLabel, onRetry }: StatCardProps) {
+export function StatCard({ kpi, preview = false, errorLabel, onRetry }: StatCardProps) {
   const { t, language } = useLanguage();
   const isPositive = kpi.trend !== undefined && (kpi.trendDirection === 'up' || kpi.trend > 0);
   const isNegative = kpi.trend !== undefined && (kpi.trendDirection === 'down' || kpi.trend < 0);
 
   return (
     <div className="card p-5 flex flex-col justify-between gap-4 animate-slide-up transition-all duration-200">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium ui-text-secondary truncate">
-          {kpi.label}
-        </span>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium ui-text-secondary">
+            {kpi.label}
+          </span>
+          {preview && <PreviewBadge />}
+        </div>
         {renderIcon(kpi.icon, kpi.color)}
       </div>
 
