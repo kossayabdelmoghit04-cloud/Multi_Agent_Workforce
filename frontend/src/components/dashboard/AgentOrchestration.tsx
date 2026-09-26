@@ -5,6 +5,7 @@ import { mockOrchestrationFlow } from '../../mocks/dashboard';
 import type { OrchestrationNode, NodeStatus } from '../../types/dashboard';
 import { RobotIcon, WorkflowIcon, CheckCircleIcon } from '../common/Icons';
 import { formatNumber } from '../../i18n/format';
+import { PreviewBadge } from './PreviewBadge';
 
 const layout: Record<string, { x: number; y: number; width: number; height: number }> = {
   orchestrator: { x: 25, y: 85, width: 150, height: 80 },
@@ -48,6 +49,7 @@ export function AgentOrchestration() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="orchestration-title" className="text-base font-bold ui-text-primary tracking-tight">{t('orchestration.title')}</h2>
+            <PreviewBadge />
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-status-success ring-1 ring-emerald-500/20">
               <span className="node-pulse node-pulse--active" aria-hidden="true" />
               {formatNumber(activeCount, language)} {t('orchestration.status.active')}

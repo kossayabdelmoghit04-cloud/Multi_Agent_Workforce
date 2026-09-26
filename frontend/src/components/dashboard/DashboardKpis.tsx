@@ -84,9 +84,9 @@ export function DashboardKpis() {
 
   return (
     <div className="dashboard-grid mb-6">
-      <StatCard kpi={kpis[0]} />
-      <StatCard kpi={kpis[1]} />
-      <StatCard kpi={kpis[2]} />
+      <StatCard kpi={kpis[0]} preview />
+      <StatCard kpi={kpis[1]} preview />
+      <StatCard kpi={kpis[2]} preview />
       {loadingMembers ? (
         <StatCardSkeleton />
       ) : (

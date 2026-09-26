@@ -16,6 +16,7 @@ import {
 } from '../common/Icons';
 import type { TranslationKey } from '../../i18n/translations';
 import { formatNumber, formatRelativeMinutes } from '../../i18n/format';
+import { PreviewBadge } from './PreviewBadge';
 
 function getNotificationIcon(type: NotificationType) {
   switch (type) {
@@ -64,12 +65,13 @@ export function NotificationsPanel() {
   return (
     <div className="card p-5 animate-slide-up flex flex-col justify-between">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b ui-border mb-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b ui-border mb-3">
+        <div className="flex flex-wrap items-center gap-2">
           <BellIcon size={16} className="ui-text-muted" />
           <h2 className="text-base font-bold ui-text-primary tracking-tight">
             {t('notifications.title')}
           </h2>
+          <PreviewBadge />
           {unreadCount > 0 && (
             <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30">
               {formatNumber(unreadCount, language)}
