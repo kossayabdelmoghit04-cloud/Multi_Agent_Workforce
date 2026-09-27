@@ -23,7 +23,8 @@ Cette API permet à un utilisateur authentifié de créer, lister et consulter s
     "organization.invitations.view",
     "organization.invitations.create",
     "organization.invitations.cancel",
-    "agents.create"
+    "agents.create",
+    "agents.configure"
   ]
 }
 ```
@@ -45,6 +46,8 @@ Le slug est généré par le serveur à la création et reste stable après un r
 | Consulter les invitations de l’organisation | Oui | Non | Oui | Non |
 | Créer une invitation | Oui | Non | Oui | Non |
 | Annuler une invitation autorisée | Oui | Non | Oui | Non |
+| Créer un agent inactif | Oui | Oui | Oui | Non |
+| Configurer un agent | Oui | Oui | Oui | Non |
 
 Les permissions exposées par l’API sont :
 
@@ -60,6 +63,7 @@ Les permissions exposées par l’API sont :
 | `organization.invitations.create` | Créer une invitation |
 | `organization.invitations.cancel` | Annuler une invitation encore active |
 | `agents.create` | Créer un agent inactif dans l'organisation |
+| `agents.configure` | Configurer les instructions, la langue et le ton d'un agent de l'organisation |
 
 ### Règles particulières de l’administrateur
 
@@ -69,7 +73,7 @@ Les permissions exposées par l’API sont :
 - Seul le propriétaire peut attribuer le rôle `admin`, retirer ce rôle ou retirer un membre qui le possède.
 - Le rôle `owner` ne peut pas être attribué par ces endpoints et la propriété ne peut pas être transférée.
 
-Le propriétaire conserve toutes les permissions de la matrice. Le rôle `manager` reste en lecture seule pour l'administration de l'organisation, mais peut créer un agent via `agents.create`; le rôle `employee` reste en lecture seule. Les autres droits sur les agents IA, workflows, tâches ou modules futurs ne sont pas implémentés ici.
+Le propriétaire conserve toutes les permissions de la matrice. Le rôle `manager` reste en lecture seule pour l'administration de l'organisation, mais peut créer et configurer un agent via `agents.create` et `agents.configure`; le rôle `employee` reste en lecture seule. Les autres droits sur les agents IA, workflows, tâches ou modules futurs ne sont pas implémentés ici.
 
 ## Organisations
 
@@ -223,4 +227,4 @@ Pour une SPA, initialiser la protection CSRF via `/sanctum/csrf-cookie`, puis ut
 
 ## Limites de cette étape
 
-Les invitations sont envoyées via l’infrastructure mail Laravel configurée par l’environnement. Aucun fournisseur externe, relance automatique ou commande de purge des invitations expirées n’est ajouté. Le transfert de propriété, les agents IA, workflows, tâches et autres fonctionnalités restent hors périmètre.
+Les invitations sont envoyées via l'infrastructure mail Laravel configurée par l'environnement. Aucun fournisseur externe, relance automatique ou commande de purge des invitations expirées n'est ajouté. Le transfert de propriété, les fonctionnalités Agent autres que la création et la configuration, les workflows, les tâches et les autres modules restent hors périmètre.
