@@ -15,12 +15,13 @@ enum OrganizationPermission: string
     case CancelInvitation = 'organization.invitations.cancel';
     case CreateAgents = 'agents.create';
     case ConfigureAgents = 'agents.configure';
+    case UpdateAgents = 'agents.update';
 
     public function isGrantedTo(OrganizationRole $role): bool
     {
         return match ($this) {
             self::ViewOrganization, self::ViewMembers => true,
-            self::CreateAgents, self::ConfigureAgents => in_array($role, [
+            self::CreateAgents, self::ConfigureAgents, self::UpdateAgents => in_array($role, [
                 OrganizationRole::Owner,
                 OrganizationRole::Admin,
                 OrganizationRole::Manager,

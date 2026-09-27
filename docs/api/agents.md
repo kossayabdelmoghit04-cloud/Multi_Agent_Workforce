@@ -1,6 +1,6 @@
-# API Agents — création et configuration
+# API Agents — création, configuration et modification
 
-BE-001 expose la création d'un agent inactif rattaché à une organisation. BE-002 permet de définir sa configuration fonctionnelle avec des instructions métier, une langue principale et un ton. La modification générale, l'activation, la désactivation, l'exécution et la liste des agents ne font pas partie de ce contrat.
+BE-001 expose la création d'un agent inactif rattaché à une organisation. BE-002 permet de définir sa configuration fonctionnelle avec des instructions métier, une langue principale et un ton. BE-003 permet de modifier son nom et sa description. L'activation, la désactivation, l'exécution et la liste des agents ne font pas partie de ce contrat.
 
 ## Créer un agent
 
@@ -86,3 +86,26 @@ Une configuration réussie retourne `200 OK` avec la ressource Agent complète, 
 ```
 
 Les erreurs conservent les conventions communes : `401` sans authentification, `403` pour un rôle membre non autorisé, `404` pour un tenant absent ou inaccessible ou pour un agent absent du tenant, et `422` pour une validation échouée.
+
+## Modifier les informations générales d'un agent
+
+`PATCH /api/organizations/{organization}/agents/{agent}`
+
+La route exige une session Laravel Sanctum valide. Les rôles `owner`, `admin` et `manager` possèdent la permission `agents.update`; le rôle `employee` reçoit `403 Forbidden`.
+
+L'organisation de la route reste l'unique autorité tenant. Une organisation inexistante ou inaccessible, un agent inexistant, ou un agent appartenant à une autre organisation retourne `404 Not Found`.
+
+Corps JSON :
+
+```json
+{
+  "name": "Updated Agent",
+  "description": "Updated description"
+}
+```
+
+`name` est obligatoire, doit être une chaîne et ne peut pas dépasser 150 caractères. `description` est facultative, nullable, doit être une chaîne lorsqu'elle est fournie et ne peut pas dépasser 5 000 caractères.
+
+Seuls `name` et `description` sont modifiables. Les valeurs client pour `id`, `organization_id`, `created_by`, `status`, `instructions`, `language`, `tone`, `created_at` et `updated_at` sont ignorées. La configuration reste exclusivement modifiable via l'endpoint BE-002; BE-003 ne peut ni déplacer un agent, ni changer son créateur historique, ni l'activer ou le désactiver.
+
+Une modification réussie retourne `200 OK` avec la ressource Agent complète et mise à jour, sans enveloppe. Les erreurs suivent les conventions communes : `401` sans authentification, `403` pour un membre sans permission, `404` pour un tenant ou un agent inaccessible/inexistant, et `422` lorsque le payload est invalide.

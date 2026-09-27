@@ -24,6 +24,15 @@ class AgentPolicy
         return $this->authorize($user, $organization, OrganizationPermission::ConfigureAgents);
     }
 
+    public function update(User $user, Agent $agent, Organization $organization): Response
+    {
+        if ($agent->organization_id !== $organization->id) {
+            return Response::denyAsNotFound();
+        }
+
+        return $this->authorize($user, $organization, OrganizationPermission::UpdateAgents);
+    }
+
     private function authorize(
         User $user,
         Organization $organization,
