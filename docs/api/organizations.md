@@ -23,6 +23,7 @@ Cette API permet à un utilisateur authentifié de créer, lister et consulter s
     "organization.invitations.view",
     "organization.invitations.create",
     "organization.invitations.cancel",
+    "agents.view",
     "agents.create",
     "agents.configure"
   ]
@@ -46,6 +47,7 @@ Le slug est généré par le serveur à la création et reste stable après un r
 | Consulter les invitations de l’organisation | Oui | Non | Oui | Non |
 | Créer une invitation | Oui | Non | Oui | Non |
 | Annuler une invitation autorisée | Oui | Non | Oui | Non |
+| Consulter les agents | Oui | Oui | Oui | Oui |
 | Créer un agent inactif | Oui | Oui | Oui | Non |
 | Configurer un agent | Oui | Oui | Oui | Non |
 
@@ -62,6 +64,7 @@ Les permissions exposées par l’API sont :
 | `organization.invitations.view` | Consulter les invitations de l’organisation |
 | `organization.invitations.create` | Créer une invitation |
 | `organization.invitations.cancel` | Annuler une invitation encore active |
+| `agents.view` | Lister et consulter les agents de l'organisation |
 | `agents.create` | Créer un agent inactif dans l'organisation |
 | `agents.configure` | Configurer les instructions, la langue et le ton d'un agent de l'organisation |
 

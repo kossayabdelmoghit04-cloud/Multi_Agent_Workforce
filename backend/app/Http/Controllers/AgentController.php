@@ -10,9 +10,35 @@ use App\Models\Agent;
 use App\Models\Organization;
 use App\Tenancy\CurrentOrganization;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 
 class AgentController extends Controller
 {
+    public function index(
+        Organization $organization,
+        CurrentOrganization $currentOrganization,
+    ): AnonymousResourceCollection {
+        $organization = $currentOrganization->organization();
+        Gate::authorize('viewAny', [Agent::class, $organization]);
+
+        return AgentResource::collection(
+            $organization->agents()->orderBy('name')->orderBy('id')->get()
+        );
+    }
+
+    public function show(
+        Organization $organization,
+        Agent $agent,
+        CurrentOrganization $currentOrganization,
+    ): AgentResource {
+        $organization = $currentOrganization->organization();
+        $agent = $organization->agents()->findOrFail($agent->getKey());
+        Gate::authorize('view', [$agent, $organization]);
+
+        return new AgentResource($agent);
+    }
+
     public function store(
         StoreAgentRequest $request,
         Organization $organization,

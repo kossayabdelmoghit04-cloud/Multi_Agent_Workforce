@@ -54,7 +54,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/invitations', [OrganizationInvitationController::class, 'index']);
             Route::post('/invitations', [OrganizationInvitationController::class, 'store']);
             Route::delete('/invitations/{invitation}', [OrganizationInvitationController::class, 'destroy']);
+            Route::get('/agents', [AgentController::class, 'index']);
             Route::post('/agents', [AgentController::class, 'store']);
+            Route::get('/agents/{agent}', [AgentController::class, 'show'])
+                ->scopeBindings();
             Route::patch('/agents/{agent}', [AgentController::class, 'update'])
                 ->scopeBindings();
             Route::put('/agents/{agent}/configuration', [AgentController::class, 'configure'])
