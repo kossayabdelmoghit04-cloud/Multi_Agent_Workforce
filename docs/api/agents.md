@@ -1,6 +1,24 @@
-# API Agents — création, configuration et modification
+# API Agents — création, consultation, configuration et modification
 
-BE-001 expose la création d'un agent inactif rattaché à une organisation. BE-002 permet de définir sa configuration fonctionnelle avec des instructions métier, une langue principale et un ton. BE-003 permet de modifier son nom et sa description. L'activation, la désactivation, l'exécution et la liste des agents ne font pas partie de ce contrat.
+BE-001 expose la création d'un agent inactif rattaché à une organisation. BE-002 permet de définir sa configuration fonctionnelle avec des instructions métier, une langue principale et un ton. BE-003 permet de modifier son nom et sa description. BE-004 permet de lister et consulter les agents. L'activation, la désactivation et l'exécution ne font pas partie de ce contrat.
+
+## Lister les agents
+
+`GET /api/organizations/{organization}/agents`
+
+La route exige une session Laravel Sanctum valide et la permission `agents.view`, accordée aux rôles `owner`, `admin`, `manager` et `employee`. Elle retourne uniquement les agents de l'organisation courante, triés par nom puis par identifiant, sous la forme d'une collection JSON sans enveloppe ni pagination. Chaque élément utilise exactement les champs `AgentResource` documentés dans la réponse de création ci-dessous.
+
+Une organisation sans agent retourne `200 OK` avec une collection vide. Aucun agent d'une autre organisation ne peut apparaître dans la collection.
+
+## Consulter un agent
+
+`GET /api/organizations/{organization}/agents/{agent}`
+
+La route exige Laravel Sanctum et la permission `agents.view`, accordée aux quatre rôles de l'organisation. Une réponse réussie retourne `200 OK` avec le même contrat plat `AgentResource` que les endpoints de création et modification.
+
+L'organisation de la route est l'autorité tenant. Une organisation inexistante ou inaccessible, un agent inexistant, ou un identifiant d'agent appartenant à une autre organisation retourne `404 Not Found`, y compris lorsque l'utilisateur a accès aux deux organisations. Ce comportement masque l'existence des ressources cross-tenant et protège contre les IDOR.
+
+Pour les deux endpoints de consultation, une session absente retourne `401 Unauthorized`. Un membre auquel la permission serait retirée par une évolution future de la matrice reçoit `403 Forbidden` ; un non-membre reçoit toujours `404 Not Found`.
 
 ## Créer un agent
 

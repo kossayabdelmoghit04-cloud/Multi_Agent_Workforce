@@ -10,6 +10,20 @@ use Illuminate\Auth\Access\Response;
 
 class AgentPolicy
 {
+    public function viewAny(User $user, Organization $organization): Response
+    {
+        return $this->authorize($user, $organization, OrganizationPermission::ViewAgents);
+    }
+
+    public function view(User $user, Agent $agent, Organization $organization): Response
+    {
+        if ($agent->organization_id !== $organization->id) {
+            return Response::denyAsNotFound();
+        }
+
+        return $this->authorize($user, $organization, OrganizationPermission::ViewAgents);
+    }
+
     public function create(User $user, Organization $organization): Response
     {
         return $this->authorize($user, $organization, OrganizationPermission::CreateAgents);
