@@ -4,7 +4,7 @@
 
 `Organization` est le tenant de Multi-Agent Workforce. Un utilisateur peut appartenir à plusieurs organisations via `organization_user`; le rôle est porté par cette relation et n'est jamais global à l'utilisateur.
 
-La première ressource métier tenant-aware est `Agent`. BE-001 permet uniquement sa création dans l'état `inactive`; `Workflow`, `Task`, `AgentRun` et `WorkflowRun` ne sont pas encore implémentés.
+La première ressource métier tenant-aware est `Agent`. BE-001 permet sa création dans l'état `inactive` et BE-002 sa configuration fonctionnelle; `Workflow`, `Task`, `AgentRun` et `WorkflowRun` ne sont pas encore implémentés.
 
 ## Résolution du tenant backend
 

@@ -1,6 +1,6 @@
 # Multi-Agent Workforce
 
-Monorepo de la plateforme SaaS Multi-Agent Workforce. Le produit comprend l'authentification SPA Laravel Sanctum, la gestion multi-tenant des organisations, membres, rôles et invitations, ainsi que la création backend d'agents inactifs. Le dashboard React reste un aperçu alimenté par des données mockées pour les agents, workflows et tâches; aucune configuration, activation ou exécution d'agent n'est encore disponible.
+Monorepo de la plateforme SaaS Multi-Agent Workforce. Le produit comprend l'authentification SPA Laravel Sanctum, la gestion multi-tenant des organisations, membres, rôles et invitations, ainsi que la création et la configuration backend d'agents inactifs. Le dashboard React reste un aperçu alimenté par des données mockées pour les agents, workflows et tâches; aucune activation ou exécution d'agent n'est encore disponible.
 
 ## Structure
 
@@ -103,7 +103,7 @@ local, sa valeur est `http://localhost:8000`. Le diagnostic détaillé de Docker
 du port `8000` et des PID Windows est disponible dans
 [docs/development.md](docs/development.md).
 
-L'authentification utilise les cookies de session Sanctum et la protection CSRF, pas un Bearer token stocké dans le navigateur. Le frontend expose les parcours d'authentification, le dashboard, les organisations, les membres et les invitations. Consultez les contrats [Authentication](docs/api/authentication.md), [Organizations](docs/api/organizations.md), [Agent Creation](docs/api/agents.md) et l'[architecture multi-tenant](docs/architecture/multi-tenancy.md).
+L'authentification utilise les cookies de session Sanctum et la protection CSRF, pas un Bearer token stocké dans le navigateur. Le frontend expose les parcours d'authentification, le dashboard, les organisations, les membres et les invitations. Consultez les contrats [Authentication](docs/api/authentication.md), [Organizations](docs/api/organizations.md), [Agents](docs/api/agents.md) et l'[architecture multi-tenant](docs/architecture/multi-tenancy.md).
 
 ## Vérifications
 

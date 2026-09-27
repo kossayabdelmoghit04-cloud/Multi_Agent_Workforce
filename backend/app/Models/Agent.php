@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\AgentLanguage;
 use App\Enums\AgentStatus;
+use App\Enums\AgentTone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -11,6 +13,9 @@ class Agent extends Model
     protected $fillable = [
         'name',
         'description',
+        'instructions',
+        'language',
+        'tone',
     ];
 
     protected $attributes = [
@@ -21,6 +26,8 @@ class Agent extends Model
     {
         return [
             'status' => AgentStatus::class,
+            'language' => AgentLanguage::class,
+            'tone' => AgentTone::class,
         ];
     }
 
