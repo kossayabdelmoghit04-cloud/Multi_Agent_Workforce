@@ -62,6 +62,10 @@ Route::middleware('auth:sanctum')->group(function () {
                 ->scopeBindings();
             Route::put('/agents/{agent}/configuration', [AgentController::class, 'configure'])
                 ->scopeBindings();
+            Route::post('/agents/{agent}/activate', [AgentController::class, 'activate'])
+                ->scopeBindings();
+            Route::post('/agents/{agent}/deactivate', [AgentController::class, 'deactivate'])
+                ->scopeBindings();
         });
 
     Route::get('/invitations', [OrganizationInvitationController::class, 'received']);
