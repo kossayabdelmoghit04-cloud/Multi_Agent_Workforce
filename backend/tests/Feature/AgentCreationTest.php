@@ -232,7 +232,7 @@ class AgentCreationTest extends TestCase
             'organization_id' => $organization->id,
             'created_by' => $organization->owner_id,
             'name' => 'Invalid Status Agent',
-            'status' => 'active',
+            'status' => 'paused',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

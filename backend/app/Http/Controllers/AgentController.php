@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AgentStatus;
 use App\Http\Requests\Agent\ConfigureAgentRequest;
 use App\Http\Requests\Agent\StoreAgentRequest;
 use App\Http\Requests\Agent\UpdateAgentRequest;
@@ -11,6 +12,7 @@ use App\Models\Organization;
 use App\Tenancy\CurrentOrganization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class AgentController extends Controller
@@ -78,5 +80,64 @@ class AgentController extends Controller
         $agent->update($request->validated());
 
         return new AgentResource($agent);
+    }
+
+    public function activate(
+        Organization $organization,
+        Agent $agent,
+        CurrentOrganization $currentOrganization,
+    ): AgentResource|JsonResponse {
+        $organization = $currentOrganization->organization();
+
+        return DB::transaction(function () use ($organization, $agent) {
+            $agent = $organization->agents()
+                ->whereKey($agent->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            Gate::authorize('activate', [$agent, $organization]);
+
+            if ($agent->status === AgentStatus::Active) {
+                return $this->conflict('The agent is already active.');
+            }
+
+            if (blank($agent->instructions) || $agent->language === null || $agent->tone === null) {
+                return $this->conflict('The agent must be fully configured before activation.');
+            }
+
+            $agent->status = AgentStatus::Active;
+            $agent->save();
+
+            return new AgentResource($agent);
+        }, 3);
+    }
+
+    public function deactivate(
+        Organization $organization,
+        Agent $agent,
+        CurrentOrganization $currentOrganization,
+    ): AgentResource|JsonResponse {
+        $organization = $currentOrganization->organization();
+
+        return DB::transaction(function () use ($organization, $agent) {
+            $agent = $organization->agents()
+                ->whereKey($agent->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            Gate::authorize('deactivate', [$agent, $organization]);
+
+            if ($agent->status === AgentStatus::Inactive) {
+                return $this->conflict('The agent is already inactive.');
+            }
+
+            $agent->status = AgentStatus::Inactive;
+            $agent->save();
+
+            return new AgentResource($agent);
+        }, 3);
+    }
+
+    private function conflict(string $message): JsonResponse
+    {
+        return response()->json(['message' => $message], 409);
     }
 }
