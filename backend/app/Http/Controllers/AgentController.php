@@ -12,6 +12,7 @@ use App\Models\Organization;
 use App\Tenancy\CurrentOrganization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -80,6 +81,30 @@ class AgentController extends Controller
         $agent->update($request->validated());
 
         return new AgentResource($agent);
+    }
+
+    public function destroy(
+        Organization $organization,
+        Agent $agent,
+        CurrentOrganization $currentOrganization,
+    ): Response|JsonResponse {
+        $organization = $currentOrganization->organization();
+
+        return DB::transaction(function () use ($organization, $agent) {
+            $agent = $organization->agents()
+                ->whereKey($agent->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            Gate::authorize('delete', [$agent, $organization]);
+
+            if ($agent->status === AgentStatus::Active) {
+                return $this->conflict('Active agents must be deactivated before deletion.');
+            }
+
+            $agent->delete();
+
+            return response()->noContent();
+        }, 3);
     }
 
     public function activate(

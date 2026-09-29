@@ -60,6 +60,8 @@ Route::middleware('auth:sanctum')->group(function () {
                 ->scopeBindings();
             Route::patch('/agents/{agent}', [AgentController::class, 'update'])
                 ->scopeBindings();
+            Route::delete('/agents/{agent}', [AgentController::class, 'destroy'])
+                ->scopeBindings();
             Route::put('/agents/{agent}/configuration', [AgentController::class, 'configure'])
                 ->scopeBindings();
             Route::post('/agents/{agent}/activate', [AgentController::class, 'activate'])

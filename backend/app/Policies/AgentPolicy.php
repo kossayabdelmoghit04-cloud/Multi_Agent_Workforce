@@ -65,6 +65,15 @@ class AgentPolicy
         return $this->authorize($user, $organization, OrganizationPermission::ActivateAgents);
     }
 
+    public function delete(User $user, Agent $agent, Organization $organization): Response
+    {
+        if ($agent->organization_id !== $organization->id) {
+            return Response::denyAsNotFound();
+        }
+
+        return $this->authorize($user, $organization, OrganizationPermission::DeleteAgents);
+    }
+
     private function authorize(
         User $user,
         Organization $organization,
