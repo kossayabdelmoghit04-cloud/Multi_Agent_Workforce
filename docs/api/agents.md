@@ -1,6 +1,6 @@
-# API Agents — création, consultation, configuration, modification et lifecycle
+# API Agents — création, consultation, configuration, modification, lifecycle et suppression
 
-BE-001 expose la création d'un agent inactif rattaché à une organisation. BE-002 permet de définir sa configuration fonctionnelle avec des instructions métier, une langue principale et un ton. BE-003 permet de modifier son nom et sa description. BE-004 permet de lister et consulter les agents. BE-005 ajoute l'activation et la désactivation, sans aucune exécution.
+BE-001 expose la création d'un agent inactif rattaché à une organisation. BE-002 permet de définir sa configuration fonctionnelle avec des instructions métier, une langue principale et un ton. BE-003 permet de modifier son nom et sa description. BE-004 permet de lister et consulter les agents. BE-005 ajoute l'activation et la désactivation, sans aucune exécution. BE-006 permet de supprimer un agent inactif.
 
 ## Lister les agents
 
@@ -167,3 +167,17 @@ Les deux endpoints retournent `401 Unauthorized` sans authentification, `403 For
 L'organisation de la route reste l'autorité tenant. Le middleware `organization.context`, le contexte `CurrentOrganization`, le scoped binding, la relation `Organization::agents()` et `AgentPolicy` empêchent un utilisateur d'agir sur un agent d'un autre tenant. Même un utilisateur membre des deux organisations reçoit `404 Not Found` pour une URL combinant l'organisation A avec un agent de B, afin de prévenir les IDOR.
 
 Les payloads lifecycle sont ignorés. Seul `status` est affecté explicitement par le serveur; `id`, `organization_id`, `created_by`, `name`, `description`, `instructions`, `language`, `tone`, `created_at` et `updated_at` ne peuvent pas être fournis pour modifier indirectement l'agent.
+
+## Supprimer un agent
+
+`DELETE /api/organizations/{organization}/agents/{agent}`
+
+La route exige une session Laravel Sanctum valide et la permission `agents.delete`. Cette permission est accordée aux rôles `owner`, `admin` et `manager`; le rôle `employee` reçoit `403 Forbidden`.
+
+Seul un agent `inactive` peut être supprimé. La suppression est physique et retourne `204 No Content`. Aucun soft delete ni champ `deleted_at` n'est utilisé.
+
+Un agent `active` doit d'abord être désactivé explicitement via `POST /api/organizations/{organization}/agents/{agent}/deactivate`. Une tentative de suppression directe retourne `409 Conflict` avec le message `Active agents must be deactivated before deletion.` L'agent reste présent, conserve le statut `active` et aucune désactivation automatique n'est effectuée.
+
+L'organisation de la route reste l'autorité tenant. Le middleware `organization.context`, le contexte `CurrentOrganization`, le scoped binding, la relation `Organization::agents()` et `AgentPolicy` limitent la suppression au tenant courant. Une organisation inaccessible, un agent inexistant ou une incohérence organisation/agent retourne `404 Not Found`, y compris lorsque l'utilisateur appartient aux deux organisations; aucun identifiant cross-tenant ne permet une suppression.
+
+La route retourne `401 Unauthorized` sans authentification, `403 Forbidden` pour un membre sans permission, `404 Not Found` pour un tenant ou un agent inaccessible/inexistant, et `409 Conflict` lorsque l'agent est actif.
