@@ -12,6 +12,7 @@ import { OrganizationDetailsPage } from './pages/organizations/OrganizationDetai
 import { OrganizationsPage } from './pages/organizations/OrganizationsPage'
 import { AppLayout } from './components/layout/AppLayout'
 import { LanguageProvider } from './i18n/LanguageContext'
+import { AgentsPage } from './pages/agents/AgentsPage'
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/organizations/:organizationId/agents" element={<AgentsPage />} />
           </Route>
           <Route path="/organizations" element={<OrganizationsPage />} />
           <Route path="/organizations/new" element={<CreateOrganizationPage />} />

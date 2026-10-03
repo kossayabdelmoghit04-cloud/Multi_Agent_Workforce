@@ -16,6 +16,12 @@ export const organizationPermissions = {
   viewInvitations: 'organization.invitations.view',
   createInvitation: 'organization.invitations.create',
   cancelInvitation: 'organization.invitations.cancel',
+  viewAgents: 'agents.view',
+  createAgents: 'agents.create',
+  configureAgents: 'agents.configure',
+  updateAgents: 'agents.update',
+  activateAgents: 'agents.activate',
+  deleteAgents: 'agents.delete',
 } as const satisfies Record<string, OrganizationPermission>
 
 export function hasOrganizationPermission(

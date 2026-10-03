@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { useOrganizations } from '../../organizations/OrganizationContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { TranslationKey } from '../../i18n/translations';
+import { hasOrganizationPermission, organizationPermissions } from '../../permissions/organizationPermissions';
 import {
   DashboardIcon, RobotIcon, WorkflowIcon, TaskIcon, TeamIcon, SettingsIcon,
   InvitationIcon, OrgIcon, LogOutIcon, SparklesIcon, XIcon,
@@ -19,7 +20,7 @@ interface NavItem {
 
 const primaryNavItems: NavItem[] = [
   { key: 'dashboard', labelKey: 'nav.dashboard', to: '/dashboard', Icon: DashboardIcon },
-  { key: 'agents', labelKey: 'nav.agents', to: '/agents', Icon: RobotIcon, disabled: true },
+  { key: 'agents', labelKey: 'nav.agents', to: '/agents', Icon: RobotIcon },
   { key: 'workflows', labelKey: 'nav.workflows', to: '/workflows', Icon: WorkflowIcon, disabled: true },
   { key: 'tasks', labelKey: 'nav.tasks', to: '/tasks', Icon: TaskIcon, disabled: true },
 ];
@@ -54,24 +55,34 @@ export function AppSidebar({ isOpen, isMobile, onClose }: AppSidebarProps) {
     navigate('/login', { replace: true });
   };
 
-  const renderItems = (items: NavItem[]) => items.map((item) => (
+  const renderItems = (items: NavItem[]) => items.map((item) => {
+    const isAgentsItem = item.key === 'agents';
+    const agentsAvailable = currentOrganization !== null
+      && hasOrganizationPermission(currentOrganization, organizationPermissions.viewAgents);
+    const disabled = item.disabled || (isAgentsItem && !agentsAvailable);
+    const to = isAgentsItem && currentOrganization
+      ? `/organizations/${currentOrganization.id}/agents`
+      : item.to;
+
+    return (
     <li key={item.key}>
-      {item.disabled ? (
-        <span className="sidebar-nav-item opacity-60 cursor-not-allowed select-none" aria-disabled="true" title={t('sidebar.comingSoonTitle')}>
+      {disabled ? (
+        <span className="sidebar-nav-item opacity-60 cursor-not-allowed select-none" aria-disabled="true" title={t(isAgentsItem ? 'agents.navigationUnavailable' : 'sidebar.comingSoonTitle')}>
           <item.Icon size={18} />
           <span>{t(item.labelKey)}</span>
-          <span className="ms-auto text-xs font-semibold tracking-wide ui-text-muted ui-surface-soft px-1.5 py-0.5 rounded">
+          {!isAgentsItem && <span className="ms-auto text-xs font-semibold tracking-wide ui-text-muted ui-surface-soft px-1.5 py-0.5 rounded">
             {t('sidebar.comingSoon')}
-          </span>
+          </span>}
         </span>
       ) : (
-        <NavLink to={item.to} onClick={onClose} className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}>
+        <NavLink to={to} onClick={onClose} className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}>
           <item.Icon size={18} />
           <span>{t(item.labelKey)}</span>
         </NavLink>
       )}
     </li>
-  ));
+    );
+  });
 
   return (
     <aside

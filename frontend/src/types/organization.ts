@@ -25,6 +25,12 @@ export type OrganizationPermission =
   | 'organization.invitations.view'
   | 'organization.invitations.create'
   | 'organization.invitations.cancel'
+  | 'agents.view'
+  | 'agents.create'
+  | 'agents.configure'
+  | 'agents.update'
+  | 'agents.activate'
+  | 'agents.delete'
 
 export interface OrganizationMember {
   id: number

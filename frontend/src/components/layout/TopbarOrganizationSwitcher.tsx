@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────────────────────
 
 import { useRef, useState, useEffect } from 'react';
+import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { useOrganizations } from '../../organizations/OrganizationContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { ChevronDownIcon, OrgIcon } from '../common/Icons';
@@ -13,6 +14,8 @@ export function TopbarOrganizationSwitcher() {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
 
   // Close on outside click
   useEffect(() => {
@@ -78,6 +81,9 @@ export function TopbarOrganizationSwitcher() {
                     onClick={() => {
                       selectOrganization(org.id);
                       setOpen(false);
+                      if (matchPath('/organizations/:organizationId/agents', location.pathname)) {
+                        navigate(`/organizations/${org.id}/agents`);
+                      }
                     }}
                     className={`w-full min-h-11 flex items-center gap-3 px-3 py-2.5 text-sm text-start transition-colors
                       ${isSelected
