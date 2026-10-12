@@ -15,3 +15,8 @@ export interface Agent {
   created_at: string
   updated_at: string
 }
+
+export interface CreateAgentPayload {
+  name: string
+  description: string | null
+}

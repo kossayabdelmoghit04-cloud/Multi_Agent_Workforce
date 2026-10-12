@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentsApi } from '../api/agents'
 import { ApiError } from '../api/client'
@@ -8,14 +8,16 @@ import { organizationsApi } from '../api/organizations'
 import { AuthContext, type AuthContextValue } from '../auth/AuthContext'
 import { ProtectedRoute } from '../auth/ProtectedRoute'
 import { AppSidebar } from '../components/layout/AppSidebar'
+import { TopbarOrganizationSwitcher } from '../components/layout/TopbarOrganizationSwitcher'
 import { LanguageProvider } from '../i18n/LanguageContext'
 import { OrganizationContext, type OrganizationContextValue } from '../organizations/OrganizationContext'
 import { AgentsPage } from '../pages/agents/AgentsPage'
+import { CreateAgentPage } from '../pages/agents/CreateAgentPage'
 import type { Agent } from '../types/agent'
 import type { Organization } from '../types/organization'
 
 vi.mock('../api/agents', () => ({
-  agentsApi: { list: vi.fn() },
+  agentsApi: { list: vi.fn(), create: vi.fn() },
 }))
 
 vi.mock('../api/organizations', () => ({
@@ -38,6 +40,12 @@ const employeeOrganization: Organization = {
   owner_id: 12,
   current_user_role: 'employee',
   permissions: ['organization.view', 'agents.view'],
+}
+
+const managerOrganization: Organization = {
+  ...employeeOrganization,
+  current_user_role: 'manager',
+  permissions: ['organization.view', 'agents.view', 'agents.create'],
 }
 
 const agents: Agent[] = [
@@ -69,6 +77,20 @@ const agents: Agent[] = [
   },
 ]
 
+const createdAgent: Agent = {
+  id: 43,
+  organization_id: 7,
+  created_by: 3,
+  name: 'Research Assistant',
+  description: 'Finds reliable sources.',
+  instructions: null,
+  language: null,
+  tone: null,
+  status: 'inactive',
+  created_at: '2026-10-03T10:00:00.000000Z',
+  updated_at: '2026-10-03T10:00:00.000000Z',
+}
+
 const authenticated: AuthContextValue = {
   user: { id: 3, name: 'Owner User', email: 'owner@example.com' },
   isAuthenticated: true,
@@ -82,6 +104,10 @@ const authenticated: AuthContextValue = {
 const api = vi.mocked(agentsApi)
 const organizations = vi.mocked(organizationsApi)
 
+function RoutePath() {
+  return <p>{useLocation().pathname}</p>
+}
+
 function renderAgentsRoute(path = '/organizations/7/agents', auth = authenticated) {
   return render(
     <LanguageProvider>
@@ -90,6 +116,7 @@ function renderAgentsRoute(path = '/organizations/7/agents', auth = authenticate
           <Routes>
             <Route element={<ProtectedRoute />}>
               <Route path="/organizations/:organizationId/agents" element={<AgentsPage />} />
+              <Route path="/organizations/:organizationId/agents/new" element={<CreateAgentPage />} />
             </Route>
             <Route path="/login" element={<p>Login destination</p>} />
           </Routes>
@@ -114,6 +141,25 @@ describe('agents route and navigation', () => {
     expect(api.list).not.toHaveBeenCalled()
   })
 
+  it('protects the Agent Create page from unauthenticated access', async () => {
+    renderAgentsRoute('/organizations/7/agents/new', { ...authenticated, user: null, isAuthenticated: false })
+
+    expect(await screen.findByText('Login destination')).toBeInTheDocument()
+    expect(api.create).not.toHaveBeenCalled()
+  })
+
+  it.each(['owner', 'admin', 'manager'] as const)('shows the Create Agent action for an authorized %s', async (role) => {
+    organizations.list.mockResolvedValue([{ ...ownerOrganization, current_user_role: role }])
+    renderAgentsRoute()
+
+    const action = await screen.findByRole('link', { name: 'Create Agent' })
+    expect(action).toHaveAttribute('href', '/organizations/7/agents/new')
+    await userEvent.click(action)
+
+    expect(await screen.findByRole('heading', { name: 'Create Agent' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Agent name')).toBeInTheDocument()
+  })
+
   it('links Agents to the active organization when agents.view is granted', () => {
     const organizationContext: OrganizationContextValue = {
       organizations: [employeeOrganization],
@@ -136,6 +182,45 @@ describe('agents route and navigation', () => {
     )
 
     expect(screen.getByRole('link', { name: 'Agents' })).toHaveAttribute('href', '/organizations/23/agents')
+  })
+
+  it('does not render the create form for a role without agents.create', async () => {
+    organizations.list.mockResolvedValue([employeeOrganization])
+    renderAgentsRoute('/organizations/23/agents/new')
+
+    expect(await screen.findByRole('heading', { name: 'Agent creation is unavailable' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Agent name')).not.toBeInTheDocument()
+    expect(api.create).not.toHaveBeenCalled()
+  })
+
+  it('keeps the Agent Create route aligned when the organization is switched', async () => {
+    const selectOrganization = vi.fn()
+    const organizationContext: OrganizationContextValue = {
+      organizations: [ownerOrganization, managerOrganization],
+      currentOrganization: ownerOrganization,
+      isLoading: false,
+      error: null,
+      selectOrganization,
+      activateOrganization: vi.fn(),
+      refreshOrganizations: vi.fn(),
+    }
+
+    render(
+      <LanguageProvider>
+        <OrganizationContext.Provider value={organizationContext}>
+          <MemoryRouter initialEntries={['/organizations/7/agents/new']}>
+            <TopbarOrganizationSwitcher />
+            <RoutePath />
+          </MemoryRouter>
+        </OrganizationContext.Provider>
+      </LanguageProvider>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Switch organization' }))
+    await userEvent.click(screen.getByRole('option', { name: /Support North/ }))
+
+    expect(selectOrganization).toHaveBeenCalledWith(23)
+    expect(await screen.findByText('/organizations/23/agents/new')).toBeInTheDocument()
   })
 })
 
@@ -219,5 +304,129 @@ describe('agents list', () => {
     expect(api.list).not.toHaveBeenCalledWith(7)
     expect(screen.getByText('Support North')).toBeInTheDocument()
     await waitFor(() => expect(window.localStorage.getItem('maw-active-organization-id')).toBe('23'))
+  })
+})
+
+describe('Agent creation', () => {
+  it('renders only the backend-supported creation fields', async () => {
+    renderAgentsRoute('/organizations/7/agents/new')
+
+    expect(await screen.findByRole('heading', { name: 'Create Agent' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Agent name')).toBeInTheDocument()
+    expect(screen.getByLabelText('Description (optional)')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/status/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/language/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/tone/i)).not.toBeInTheDocument()
+  })
+
+  it('validates required and maximum-length fields before submitting', async () => {
+    renderAgentsRoute('/organizations/7/agents/new')
+
+    await screen.findByRole('heading', { name: 'Create Agent' })
+    await userEvent.click(screen.getByRole('button', { name: 'Create Agent' }))
+    expect(screen.getByText('Agent name is required.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Agent name')).toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.change(screen.getByLabelText('Agent name'), { target: { value: 'a'.repeat(151) } })
+    await userEvent.click(screen.getByRole('button', { name: 'Create Agent' }))
+    expect(screen.getByText('Agent name must not exceed 150 characters.')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Agent name'), { target: { value: 'Valid Agent' } })
+    fireEvent.change(screen.getByLabelText('Description (optional)'), { target: { value: 'a'.repeat(5001) } })
+    await userEvent.click(screen.getByRole('button', { name: 'Create Agent' }))
+    expect(screen.getByText('Description must not exceed 5,000 characters.')).toBeInTheDocument()
+    expect(api.create).not.toHaveBeenCalled()
+  })
+
+  it('submits the exact payload for the route organization and redirects with feedback', async () => {
+    api.create.mockResolvedValue(createdAgent)
+    api.list.mockResolvedValue([...agents, createdAgent])
+    renderAgentsRoute('/organizations/7/agents/new')
+
+    await userEvent.type(await screen.findByLabelText('Agent name'), '  Research Assistant  ')
+    await userEvent.type(screen.getByLabelText('Description (optional)'), '  Finds reliable sources.  ')
+    await userEvent.click(screen.getByRole('button', { name: 'Create Agent' }))
+
+    expect(api.create).toHaveBeenCalledWith(7, {
+      name: 'Research Assistant',
+      description: 'Finds reliable sources.',
+    })
+    expect(await screen.findByRole('status')).toHaveTextContent('Agent created successfully.')
+    expect(await screen.findByRole('heading', { name: 'Research Assistant' })).toBeInTheDocument()
+    expect(api.list).toHaveBeenCalledWith(7)
+  })
+
+  it('maps Laravel 422 validation errors to their fields', async () => {
+    api.create.mockRejectedValue(new ApiError('The given data was invalid.', 422, {
+      name: ['The name has already been taken.'],
+      description: ['The description must not be greater than 5000 characters.'],
+    }))
+    renderAgentsRoute('/organizations/7/agents/new')
+
+    await userEvent.type(await screen.findByLabelText('Agent name'), 'Existing Agent')
+    await userEvent.click(screen.getByRole('button', { name: 'Create Agent' }))
+
+    expect(await screen.findByText('The name has already been taken.')).toBeInTheDocument()
+    expect(screen.getByText('The description must not be greater than 5000 characters.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Agent name')).toHaveAttribute('aria-describedby', 'agent-name-error')
+    expect(screen.getByLabelText('Description (optional)')).toHaveAttribute('aria-describedby', 'agent-description-error')
+  })
+
+  it.each([
+    [401, 'Your session has expired. Please sign in again.'],
+    [403, 'You do not have permission to perform this action.'],
+    [404, 'The requested resource could not be found.'],
+    [419, 'Your secure session could not be refreshed. Reload the page and try again.'],
+    [429, 'Too many attempts. Please wait before trying again.'],
+    [500, 'The service is temporarily unavailable. Please try again later.'],
+    [0, 'Impossible de contacter le serveur'],
+  ])('shows a safe creation error for status %s', async (status, message) => {
+    api.create.mockRejectedValue(new ApiError(message, status))
+    renderAgentsRoute('/organizations/7/agents/new')
+
+    await userEvent.type(await screen.findByLabelText('Agent name'), 'Safe Failure')
+    await userEvent.click(screen.getByRole('button', { name: 'Create Agent' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByRole('button', { name: 'Create Agent' })).toBeEnabled()
+  })
+
+  it('prevents duplicate submissions while creation is pending', async () => {
+    let resolveCreate: (agent: Agent) => void = () => undefined
+    api.create.mockReturnValue(new Promise((resolve) => { resolveCreate = resolve }))
+    api.list.mockResolvedValue([createdAgent])
+    renderAgentsRoute('/organizations/7/agents/new')
+
+    await userEvent.type(await screen.findByLabelText('Agent name'), 'Research Assistant')
+    const submitButton = screen.getByRole('button', { name: 'Create Agent' })
+    const form = submitButton.closest('form')
+    expect(form).not.toBeNull()
+    fireEvent.submit(form!)
+    fireEvent.submit(form!)
+
+    expect(api.create).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Creating Agent…' })).toBeDisabled()
+
+    resolveCreate(createdAgent)
+    expect(await screen.findByRole('heading', { name: 'Research Assistant' })).toBeInTheDocument()
+  })
+
+  it('uses the active route tenant even when another organization was stored', async () => {
+    window.localStorage.setItem('maw-active-organization-id', '7')
+    organizations.list.mockResolvedValue([ownerOrganization, managerOrganization])
+    api.create.mockResolvedValue({ ...createdAgent, organization_id: 23 })
+    api.list.mockResolvedValue([])
+    renderAgentsRoute('/organizations/23/agents/new')
+
+    await userEvent.type(await screen.findByLabelText('Agent name'), 'Tenant-bound Agent')
+    await userEvent.click(screen.getByRole('button', { name: 'Create Agent' }))
+
+    expect(api.create).toHaveBeenCalledWith(23, {
+      name: 'Tenant-bound Agent',
+      description: null,
+    })
+    expect(api.create).not.toHaveBeenCalledWith(7, expect.anything())
+    await waitFor(() => expect(window.localStorage.getItem('maw-active-organization-id')).toBe('23'))
+    expect(await screen.findByRole('heading', { name: 'No agents yet' })).toBeInTheDocument()
   })
 })

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { agentsApi } from '../../api/agents'
 import { ApiError } from '../../api/client'
-import { AlertTriangleIcon, RobotIcon } from '../../components/common/Icons'
+import { FormAlert } from '../../components/auth/FormAlert'
+import { AlertTriangleIcon, PlusIcon, RobotIcon } from '../../components/common/Icons'
 import { Skeleton } from '../../components/common/Skeleton'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { useOrganizations } from '../../organizations/OrganizationContext'
+import { hasOrganizationPermission, organizationPermissions } from '../../permissions/organizationPermissions'
 import type { Agent } from '../../types/agent'
 
 function AgentListSkeleton() {
@@ -33,6 +35,7 @@ function AgentListSkeleton() {
 
 export function AgentsPage() {
   const { organizationId } = useParams()
+  const location = useLocation()
   const { t } = useLanguage()
   const {
     organizations,
@@ -53,6 +56,7 @@ export function AgentsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<ApiError | null>(null)
   const latestRequestId = useRef(0)
+  const successMessage = (location.state as { message?: string } | null)?.message
 
   const loadAgents = useCallback(async () => {
     if (!organization) return
@@ -130,12 +134,25 @@ export function AgentsPage() {
           <h1 id="agents-page-title" className="mt-1 text-2xl sm:text-3xl font-bold ui-text-primary tracking-tight">{t('agents.title')}</h1>
           <p className="mt-1 text-sm ui-text-secondary">{t('agents.description')}</p>
         </div>
-        {!isLoading && !error && (
-          <p className="text-sm font-medium ui-text-muted" aria-live="polite">
-            {t(agents.length === 1 ? 'agents.countOne' : 'agents.countMany', { count: agents.length })}
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {!isLoading && !error && (
+            <p className="text-sm font-medium ui-text-muted" aria-live="polite">
+              {t(agents.length === 1 ? 'agents.countOne' : 'agents.countMany', { count: agents.length })}
+            </p>
+          )}
+          {hasOrganizationPermission(organization, organizationPermissions.createAgents) && (
+            <Link
+              to={`/organizations/${organization.id}/agents/new`}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--color-primary-strong)] px-4 py-2 text-sm font-bold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
+            >
+              <PlusIcon size={17} />
+              {t('agents.create.action')}
+            </Link>
+          )}
+        </div>
       </header>
+
+      <FormAlert message={successMessage} success />
 
       {isLoading ? <AgentListSkeleton /> : error ? (
         <div role="alert" className="card p-6">

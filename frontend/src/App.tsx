@@ -13,6 +13,7 @@ import { OrganizationsPage } from './pages/organizations/OrganizationsPage'
 import { AppLayout } from './components/layout/AppLayout'
 import { LanguageProvider } from './i18n/LanguageContext'
 import { AgentsPage } from './pages/agents/AgentsPage'
+import { CreateAgentPage } from './pages/agents/CreateAgentPage'
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/organizations/:organizationId/agents" element={<AgentsPage />} />
+            <Route path="/organizations/:organizationId/agents/new" element={<CreateAgentPage />} />
           </Route>
           <Route path="/organizations" element={<OrganizationsPage />} />
           <Route path="/organizations/new" element={<CreateOrganizationPage />} />

@@ -81,7 +81,9 @@ export function TopbarOrganizationSwitcher() {
                     onClick={() => {
                       selectOrganization(org.id);
                       setOpen(false);
-                      if (matchPath('/organizations/:organizationId/agents', location.pathname)) {
+                      if (matchPath('/organizations/:organizationId/agents/new', location.pathname)) {
+                        navigate(`/organizations/${org.id}/agents/new`);
+                      } else if (matchPath('/organizations/:organizationId/agents', location.pathname)) {
                         navigate(`/organizations/${org.id}/agents`);
                       }
                     }}

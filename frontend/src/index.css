@@ -692,6 +692,9 @@ a { -webkit-tap-highlight-color: transparent; }
 .form-field__control:has(.form-field__action) input { padding-inline-end: 50px; }
 .form-field__control input::placeholder { color: color-mix(in srgb, var(--color-text-muted) 90%, transparent); }
 .form-field__control input:disabled { cursor: not-allowed; opacity: 0.58; }
+.form-field__control--textarea { align-items: stretch; }
+.form-field__control textarea { width: 100%; min-width: 0; min-height: 140px; resize: vertical; padding: 12px 14px; border: 0; outline: 0; background: transparent; color: var(--color-text); font: inherit; font-size: 15px; line-height: 1.5; }
+.form-field__control textarea:disabled { cursor: not-allowed; opacity: 0.58; }
 .form-field__action { position: absolute; inset-inline-end: 6px; display: grid; place-items: center; }
 
 .field-visibility {
